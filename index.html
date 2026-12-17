@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartQ Breathe</title>
+<meta name="claude:search" content="A guided breathing exercise for a phone: a softly growing and shrinking circle with a voice guide, background sounds such as rain or ocean waves, and haptic cues. Choose calm, box or 4-7-8 breathing, follow four rounds and finish with a short affirmation. Similar to breathing apps like Calm or Headspace breathe.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--fg:#2A2112;--muted:#5E5340;--line:#CDB98E;--ring:#E7C98A;--glow:rgba(245,166,35,.35);--btn:#2A2A2A;--btnFg:#fff;--label:#3A2600;--accent:#E0A100;--deep:#9A6A00;--track:rgba(0,0,0,.07)}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#EDEAE4;overflow:hidden}
+body{font:16px/1.4 Figtree,'Segoe UI',system-ui,sans-serif;color:var(--fg);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,[role=slider]:focus-visible,a:focus-visible{outline:2px solid var(--deep);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.press{transition:transform .12s ease}.press:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){*:not(.orb),*:not(.orb)::before,*:not(.orb)::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{position:fixed;inset:0;overflow:hidden;background:#FFF3D8;color:var(--fg);transition:color .9s ease}
+.frame{position:absolute;left:50%;top:0;width:390px;height:844px;transform-origin:top center;transform:translateX(-50%)}
+.bgs,.bg{position:absolute;inset:0;pointer-events:none}
+.bg{opacity:0;transition:opacity 1.2s ease}.bg.on{opacity:1}
+.top{position:absolute;z-index:6;top:24px;left:12px;right:12px;height:44px;display:grid;grid-template-columns:60px 1fr 60px;align-items:center}
+.top #voiceBtn{justify-self:end}
+.ib{width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center}
+.timer{display:flex;align-items:baseline;justify-content:center;gap:5px;opacity:0;transition:opacity 1.4s ease .6s}
+.timer b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.3px;line-height:1}
+.timer span{font-size:14px;color:var(--muted)}
+.vbtn{height:44px;padding:0 10px 0 12px;border-radius:999px;border:1px solid var(--line);display:flex;align-items:center;gap:4px;transition:border-color 1.2s ease}
+.chev{transition:transform .25s ease}[aria-expanded=true] .chev{transform:rotate(180deg)}
+.info{position:absolute;z-index:2;top:84px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transition:opacity 1.4s ease .6s}
+.show{opacity:1}
+.exbtn{min-height:36px;margin:-4px 0;padding:0 8px 0 12px;border-radius:999px;color:var(--muted);display:inline-flex;align-items:center;gap:4px;font-size:15px;font-weight:500;pointer-events:none}
+.exbtn.live{pointer-events:auto}
+.cyc{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.4);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.4px;transition:border-color 1.2s ease}
+</style>
+<div class="app" id="app">
+<div class="bgs" id="bgs" aria-hidden="true"></div>
+<div class="frame" id="frame">
+
+<header class="top">
+<button class="ib press" id="back" aria-label="End session"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
+<div class="timer" id="timer" aria-live="off"><b id="tLeft">0:40</b><span>left</span></div>
+<button class="vbtn press" id="voiceBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Voice guide: Female">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10z"/><path id="spkWaves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+</button>
+</header>
+
+<div class="info" id="info">
+<button class="exbtn press" id="exBtn" aria-haspopup="menu" aria-expanded="false"><span id="legend">4 in · 6 out</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+<span class="cyc"><span aria-hidden="true" id="cycFrac">1/4</span><span class="sr" id="cycText">Breath 1 of 4</span></span>
+</div>
+
+<style>
+.stage{position:absolute;inset:0;pointer-events:none}
+.orbwrap{position:absolute;left:50%;top:var(--ot,200px);width:var(--d,280px);height:var(--d,280px);margin-left:calc(var(--d,280px) / -2);pointer-events:none}
+.ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--ring);opacity:.45;transition:opacity .25s,border-color 1.2s ease}
+.ring.flash{opacity:1}
+.orb{position:absolute;inset:0;border-radius:50%;overflow:hidden;transform:scale(.5);box-shadow:0 20px 60px var(--glow);transition:transform .6s cubic-bezier(.42,0,.58,1),box-shadow 1.2s ease}
+.ol{position:absolute;inset:0;opacity:0;transition:opacity 1.2s ease}.ol.on{opacity:1}
+.num{position:absolute;left:0;right:0;top:50%;text-align:center;font-size:56px;font-weight:500;color:var(--label);font-variant-numeric:tabular-nums;line-height:1;opacity:0;transform:translateY(-50%) scale(.92);filter:blur(5px);transition:opacity .35s ease,transform .35s cubic-bezier(.2,.7,.2,1),filter .35s ease}
+.num.on{opacity:1;transform:translateY(-50%);filter:none;transition-duration:.45s}
+.labels{position:absolute;top:var(--lt,500px);left:20px;right:20px;height:56px;text-align:center;transition:opacity 1.2s ease}
+.labels.fade{opacity:0}
+.lab{position:absolute;left:0;right:0;top:50%;font-size:27px;font-weight:500;letter-spacing:-.2px;line-height:1.15;opacity:0;transform:translateY(-50%) translateY(-10px) scale(.97);filter:blur(6px);transition:opacity 1s ease,transform 1.1s cubic-bezier(.2,.7,.2,1),filter 1s ease}
+.lab.big{font-size:38px;font-weight:600;letter-spacing:-.4px}
+.lab.on{opacity:1;transform:translateY(-50%);filter:none}
+</style>
+<main class="stage">
+<div class="orbwrap" aria-hidden="true">
+<div class="ring" id="ring"></div>
+<div class="orb" id="orb"></div>
+<span class="num" id="numA"></span><span class="num" id="numB"></span>
+</div>
+<div class="labels" id="labels" role="status" aria-live="polite">
+<span class="lab" id="labA"></span><span class="lab" id="labB"></span>
+</div>
+</main>
+
+<style>
+.amb{position:absolute;z-index:2;top:var(--at,606px);left:24px;right:24px;display:flex;flex-direction:column;gap:14px}
+.volrow{display:flex;align-items:center;gap:10px;transition:opacity .4s}
+.volrow.dim{opacity:.35}
+.vol{position:relative;flex:1;height:28px;touch-action:none;cursor:pointer}
+.vol .tr,.vol .fill{position:absolute;left:0;top:12px;height:4px;border-radius:2px}
+.vol .tr{right:0;background:var(--track)}
+.vol .fill{background:var(--accent);transition:background 1.2s ease}
+.vol .th{position:absolute;top:4px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.ambname{display:flex;justify-content:center;height:20px;font-size:15px;font-weight:500}
+.snd{position:relative;height:40px;border-radius:999px;background:var(--track);touch-action:none;cursor:pointer}
+.dot{position:absolute;top:17px;width:6px;height:6px;border-radius:50%;background:var(--fg);opacity:.28}
+.sth{position:absolute;top:4px;width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;color:var(--deep);transition:left .42s cubic-bezier(.2,.8,.2,1)}
+.snd.drag .sth{transition:none}
+.actions{position:absolute;z-index:2;left:20px;right:20px;bottom:26px;display:flex;gap:12px;justify-content:center}
+.pill{height:56px;padding:0 30px;border-radius:999px;border:1.5px solid var(--line);font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px}
+.solid{flex:1;border:0;background:var(--btn);color:var(--btnFg)}
+.grow{flex:1}
+</style>
+<section class="amb" id="ambCard" aria-label="Background sound">
+<div class="volrow" id="volRow">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10v4h3l5 4V6L8 10z"/></svg>
+<div class="vol" id="vol" role="slider" tabindex="0" aria-label="Background sound volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25"><div class="tr"></div><div class="fill" id="volFill"></div><div class="th" id="volTh"></div></div>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+</div>
+<div class="ambname" id="ambName">Rain</div>
+<div class="snd" id="snd" role="slider" tabindex="0" aria-label="Background sound" aria-valuemin="0" aria-valuemax="5" aria-valuenow="1" aria-valuetext="Rain"><div id="dots"></div><div class="sth" id="sndTh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="sndIcon" d=""/></svg></div></div>
+</section>
+
+<footer class="actions" id="actions"></footer>
+
+<style>
+.scrimbtn{position:absolute;inset:0;z-index:7;background:transparent;cursor:default}
+.menu{position:absolute;z-index:8;padding:6px;border-radius:18px;background:rgba(255,255,255,.95);color:#2A2A2A;box-shadow:0 14px 40px rgba(0,0,0,.16);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:menuIn .22s cubic-bezier(.2,.8,.2,1) both}
+@keyframes menuIn{from{opacity:0;transform:scale(.92) translateY(-6px)}to{opacity:1;transform:none}}
+.menu h2{margin:0;padding:8px 12px 6px;font-size:12px;font-weight:500;letter-spacing:.3px;color:#6B6B6B}
+.mi{width:100%;min-height:52px;border-radius:12px;display:flex;align-items:center;gap:10px;padding:6px 12px;text-align:left}
+.mi[aria-checked=true]{background:rgba(0,0,0,.05)}
+.mi b{display:block;font-size:15px;font-weight:500}.mi[aria-checked=true] b{font-weight:600}
+.mi small{display:block;font-size:12px;color:#6B6B6B}
+.mi svg{flex:none;opacity:0}.mi[aria-checked=true] svg{opacity:1}
+.toast{position:absolute;left:50%;bottom:96px;z-index:40;transform:translateX(-50%);padding:10px 18px;border-radius:999px;background:#2A2A2A;color:#fff;font-size:14px;font-weight:600;white-space:nowrap;animation:toastIn .28s ease both;pointer-events:none}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+</style>
+<button class="scrimbtn" id="menuScrim" hidden aria-label="Close menu"></button>
+<div class="menu" id="voiceMenu" role="menu" aria-label="Voice guide" hidden style="top:74px;right:12px;width:216px;transform-origin:top right">
+<h2>Voice guide</h2>
+<button class="mi" role="menuitemradio" data-voice="f" aria-checked="true"><span style="flex:1"><b>Female</b><small>Soft and calm</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>
+<button class="mi" role="menuitemradio" data-voice="m" aria-checked="false"><span style="flex:1"><b>Male</b><small>Deep and steady</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>
+<button class="mi" role="menuitemradio" data-voice="none" aria-checked="false"><span style="flex:1"><b>No voice</b><small>Follow the circle in silence</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>
+</div>
+<div class="menu" id="exMenu" role="menu" aria-label="Breathing exercise" hidden style="top:120px;left:50%;margin-left:-136px;width:272px;transform-origin:top center"><h2>Breathing exercise</h2><div id="exItems"></div></div>
+
+<style>
+.done{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;padding:0 28px 34px;overflow:hidden;animation:fadeIn .5s ease both}
+@keyframes fadeIn{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+.glow{position:absolute;left:50%;top:40%;width:460px;height:460px;margin:-230px 0 0 -230px;pointer-events:none;animation:glowIn 3s cubic-bezier(.2,.7,.2,1) both}
+.glow div{width:100%;height:100%;border-radius:50%;filter:blur(80px);animation:drift 9s ease-in-out infinite alternate}
+@keyframes glowIn{from{opacity:0;transform:scale(.3)}to{opacity:.7;transform:scale(1)}}
+@keyframes drift{0%{transform:translate(-10px,8px) scale(.94)}100%{transform:translate(10px,-10px) scale(1.06)}}
+.dmid{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:22px}
+.nice{font-size:20px;font-weight:500;letter-spacing:.2px;color:var(--muted);animation:softIn 1.6s .3s ease both}
+.aff{margin:0;max-width:322px;font-size:30px;font-weight:500;line-height:1.28;letter-spacing:-.3px;text-wrap:balance}
+.aff span{display:inline-block;margin-right:.26em;animation:diffuse 1.8s cubic-bezier(.2,.7,.2,1) both}
+.hook{margin:0;max-width:290px;font-size:17px;line-height:1.5;color:var(--muted);text-wrap:balance;animation:diffuse 1.8s cubic-bezier(.2,.7,.2,1) both}
+@keyframes diffuse{0%{opacity:0;filter:blur(14px);transform:translateY(10px) scale(1.06)}55%{opacity:.8;filter:blur(3px)}100%{opacity:1;filter:blur(0);transform:none}}
+@keyframes softIn{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:blur(0)}}
+.dbtns{position:relative;display:flex;flex-direction:column;gap:10px;animation:softIn 1.6s ease both}
+.dbtns p{margin:0 0 8px;text-align:center;font-size:13px;color:var(--muted)}
+.dbtns .b1{height:56px;border-radius:16px;background:var(--btn);color:var(--btnFg);font-size:17px;font-weight:600}
+.dbtns .b2{height:50px;border-radius:16px;border:1.5px solid var(--line);background:rgba(255,255,255,.35);font-size:15px;font-weight:600}
+</style>
+<div class="done" id="done" hidden>
+<div class="bgs" id="doneBg" aria-hidden="true"></div>
+<div class="glow" aria-hidden="true"><div id="glowDot"></div></div>
+<div class="dmid">
+<span class="nice">Nicely done</span>
+<p class="aff" id="aff"></p>
+<p class="hook" id="hook"></p>
+</div>
+<div class="dbtns" id="dbtns">
+<p>Breathe normally now.</p>
+<button class="b1 press" id="doneBtn">Done</button>
+<button class="b2 press" id="againBtn">Go again</button>
+</div>
+</div>
+
+<style>
+.sheetwrap{position:absolute;inset:0;z-index:30}
+.sheetscrim{position:absolute;inset:0;background:rgba(20,16,8,.45);cursor:default;animation:scrimIn .24s ease both}
+@keyframes scrimIn{from{opacity:0}to{opacity:1}}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;color:#2A2A2A;border-radius:22px 22px 0 0;padding:12px 24px 30px;display:flex;flex-direction:column;gap:18px;animation:sheetUp .36s cubic-bezier(.2,.8,.2,1) both}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+.grab{width:40px;height:5px;border-radius:3px;background:#D6D2C8;align-self:center}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.shead h2{margin:0;font-size:21px;font-weight:800;line-height:1.2}
+.cl{display:flex;align-items:flex-start;gap:12px}
+.cl i{width:32px;height:32px;border-radius:10px;background:#FFF3D6;color:#8A5A00;display:flex;align-items:center;justify-content:center;flex:none}
+.cl span{font-size:15px;line-height:1.4;color:#2F2A20;padding-top:6px}
+.more{align-self:flex-start;min-height:44px;display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:600;color:#7A5200;text-decoration:underline;text-underline-offset:3px}
+.confirm{height:54px;border-radius:14px;background:#FEBF34;color:#333333;font-size:17px;font-weight:700}
+</style>
+<div class="sheetwrap" id="sheet" hidden>
+<button class="sheetscrim" id="sheetScrim" aria-label="Close"></button>
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+<div class="grab"></div>
+<div class="shead"><h2 id="cTitle">Before you try Box breathing</h2><button class="ib press" id="sheetX" aria-label="Close" style="margin-right:-10px;color:#5C5648"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div id="cLines" style="display:flex;flex-direction:column;gap:14px"></div>
+<a class="more" id="cLink" href="https://health.clevelandclinic.org/box-breathing-benefits" target="_blank" rel="noopener noreferrer"><span id="cLinkText">Learn more about Box breathing</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span class="sr">(opens in a new tab)</span></a>
+<button class="confirm press" id="confirmBtn">I Confirm</button>
+</div>
+</div>
+
+<style>
+.coach{position:absolute;inset:0;z-index:35}
+.spot{position:absolute;border-radius:999px;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 0 2000px rgba(12,10,6,.62);transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),width .45s cubic-bezier(.2,.8,.2,1),height .45s cubic-bezier(.2,.8,.2,1),border-radius .45s ease;pointer-events:none}
+.tip{position:absolute;left:20px;right:20px;padding:16px 18px 14px;border-radius:18px;background:#fff;color:#2A2A2A;box-shadow:0 12px 36px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:6px;animation:tipIn .4s ease both}
+@keyframes tipIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.tip small{font-size:12px;font-weight:600;letter-spacing:.3px;color:#6B6B6B}
+.tip b{font-size:18px;font-weight:700}
+.tip p{margin:0;font-size:15px;line-height:1.4;color:#4A4538}
+.tiprow{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.skip{min-height:44px;padding:0 12px;margin-left:-12px;border-radius:999px;color:#5C5648;font-size:15px;font-weight:600}
+.next{min-height:44px;padding:0 22px;border-radius:999px;background:#2A2A2A;color:#fff;font-size:15px;font-weight:700}
+</style>
+<div class="coach" id="coach" role="dialog" aria-modal="true" aria-label="Quick tour" hidden>
+<div class="spot" id="spot" aria-hidden="true"></div>
+<div class="tip" id="tip"><small id="tStep">1 of 3</small><b id="tTitle"></b><p id="tText"></p><div class="tiprow"><button class="skip press" id="tSkip">Skip</button><button class="next press" id="tNext">Next</button></div></div>
+</div>
+</div>
+</div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const app = $('app');
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+// Open the page with #reset to see it as a brand-new user again.
+if (location.hash === '#reset') { ['sqBreathe.coachDone', 'sqBreathe.caution.box', 'sqBreathe.caution.r478', 'sqBreathe.ambVol'].forEach(LS.del); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+
+// ---------- data ----------
+const TH = {
+  off: { name: 'No sound', bg: 'radial-gradient(120% 80% at 50% 38%, #F6F8FA 0%, #E1E7EE 55%, #CCD5DF 100%)', fg: '#1F2A35', muted: '#4E5D6C', line: '#A9B6C3', ring: '#B9C6D3', orb: 'radial-gradient(circle at 40% 35%, #F1F5F9, #8EA2B7)', glow: 'rgba(110,135,160,0.35)', accent: '#7F95AA', deep: '#45596D', btn: '#2F3E4D', btnFg: '#FFFFFF', label: '#1F2A35' },
+  rain: { name: 'Rain', bg: 'radial-gradient(120% 80% at 50% 38%, #FFFCF2 0%, #FFF3D8 55%, #FBE6BC 100%)', fg: '#2A2112', muted: '#5E5340', line: '#CDB98E', ring: '#E7C98A', orb: 'radial-gradient(circle at 40% 35%, #FFE08A, #F5A623)', glow: 'rgba(245,166,35,0.35)', accent: '#E0A100', deep: '#9A6A00', btn: '#2A2A2A', btnFg: '#FFFFFF', label: '#3A2600' },
+  ocean: { name: 'Ocean waves', bg: 'radial-gradient(120% 80% at 50% 38%, #EFF8FA 0%, #D3EAF0 55%, #B0D6E1 100%)', fg: '#0F3440', muted: '#3E6470', line: '#8DBBC7', ring: '#9FD0DB', orb: 'radial-gradient(circle at 40% 35%, #D8F4F8, #2C8FA8)', glow: 'rgba(44,143,168,0.35)', accent: '#3A9BB3', deep: '#1F6E83', btn: '#1F6E83', btnFg: '#FFFFFF', label: '#0F3440' },
+  water: { name: 'Water', bg: 'radial-gradient(120% 80% at 50% 38%, #F5FAFC 0%, #E0EDF3 55%, #CADFE9 100%)', fg: '#22343D', muted: '#50656F', line: '#A9C3CF', ring: '#BCD9E4', orb: 'radial-gradient(circle at 40% 35%, #F6FDFF, #86C4DA)', glow: 'rgba(120,190,215,0.38)', accent: '#6FB3C7', deep: '#3B7F95', btn: '#3B7F95', btnFg: '#FFFFFF', label: '#1C3A47' },
+  fire: { name: 'Fire', bg: 'radial-gradient(120% 80% at 50% 38%, #FFF8EC 0%, #FAE4C3 55%, #F3D0A0 100%)', fg: '#3E2A12', muted: '#6B5236', line: '#D9B98C', ring: '#F0C98E', orb: 'radial-gradient(circle at 40% 35%, #FFEDB5, #EE8429)', glow: 'rgba(238,132,41,0.38)', accent: '#E98B2F', deep: '#A85A12', btn: '#E98B2F', btnFg: '#2A1600', label: '#3E2410' },
+  birds: { name: 'Morning birds', bg: 'radial-gradient(120% 80% at 50% 38%, #F6FAEE 0%, #E2EECB 55%, #CFE2AF 100%)', fg: '#2C3A17', muted: '#55663A', line: '#B3C98E', ring: '#C7DD9E', orb: 'radial-gradient(circle at 40% 35%, #F0FBC0, #86C13C)', glow: 'rgba(134,193,60,0.36)', accent: '#7FB13E', deep: '#437A22', btn: '#437A22', btnFg: '#FFFFFF', label: '#26330F' }
+};
+const IDS = ['off', 'rain', 'ocean', 'water', 'fire', 'birds'];
+const ICON = { off: 'M4 10v4h3l5 4V6L7 10zM16 9.5l5 5M21 9.5l-5 5', rain: 'M7 15a4 4 0 1 1 1-7.9A5 5 0 0 1 18 9a3 3 0 0 1 0 6zM9 18l-1 2M13 18l-1 2M17 18l-1 2', ocean: 'M2 12c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0M2 17c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0', water: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z', fire: 'M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 0 2 1 3 2 3 0-3-1-5.5.5-8z', birds: 'M3 14c3 0 5-2 6-5 1 3 3 4 5 4l4-3 3 1-3 2c0 4-3 6-7 6-4 0-6-2-8-5z' };
+const PATS = {
+  calm: { name: 'Calm breathing', hint: 'Longer exhale to settle', legend: '4 in · 6 out', steps: [{ l: 'Breathe in', ms: 4000, to: 1 }, { l: 'Breathe out', ms: 6000, to: 0.5 }] },
+  box: { name: 'Box breathing', hint: 'Even and steady, for focus', legend: '4 in · 4 hold · 4 out · 4 hold', steps: [{ l: 'Breathe in', ms: 4000, to: 1 }, { l: 'Hold', ms: 4000, to: 1, hold: true }, { l: 'Breathe out', ms: 4000, to: 0.5 }, { l: 'Hold', ms: 4000, to: 0.5, hold: true }] },
+  r478: { name: '4-7-8 breathing', hint: 'Deep and slow, to unwind', legend: '4 in · 7 hold · 8 out', steps: [{ l: 'Breathe in', ms: 4000, to: 1 }, { l: 'Hold', ms: 7000, to: 1, hold: true }, { l: 'Breathe out', ms: 8000, to: 0.5 }] }
+};
+const ROUNDS = 4;
+const cycMs = (p) => p.steps.reduce((a, x) => a + x.ms, 0);
+const DOC = 'Pregnant, or have a heart, lung or BP condition? Ask your doctor first';
+const CAUTION = {
+  box: { title: 'Before you try Box breathing', link: 'Learn more about Box breathing', url: 'https://health.clevelandclinic.org/box-breathing-benefits', lines: ['Holds your breath for 4 seconds, twice each round', 'Feel dizzy or short of breath? Stop and breathe normally', DOC] },
+  r478: { title: 'Before you try 4-7-8 breathing', link: 'Learn more about 4-7-8 breathing', url: 'https://health.clevelandclinic.org/4-7-8-breathing', lines: ['Holds your breath for 7 seconds each round', 'May feel lightheaded at first. Stop and breathe normally', DOC] }
+};
+const CICON = ['M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', 'M12 8v5M12 16.5v.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'];
+const COACH = [
+  { el: 'voiceBtn', title: 'Choose your guide', text: 'Switch between a female or male voice, or go silent.', pad: 6 },
+  { el: 'ambCard', title: 'Set the mood', text: 'Pick a background sound and adjust its volume.', pad: 10, r: 26 },
+  { el: 'exBtn', title: 'Try another exercise', text: 'Tap here to switch between Calm, Box and 4-7-8 breathing.', pad: 6 }
+];
+const AFF = [
+  ['You gave yourself a quiet moment of calm.', 'That minute is always here, one tap away.'],
+  ['Four slow breaths, all yours.', 'Your next pause is waiting whenever the day speeds up.'],
+  ['You stepped out of the rush and came back to yourself.', 'Come back whenever the day gets loud.'],
+  ['You chose to slow down, and that’s a skill you just practised.', 'Like any skill, it grows each time you return.'],
+  ['For a few slow breaths, nothing needed you.', 'Save another minute like this for later.'],
+  ['You followed every breath from start to finish.', 'Take that steadiness into whatever comes next.'],
+  ['Pausing on purpose is a small act of care for yourself.', 'You can give yourself another one anytime.'],
+  ['You made space between one thing and the next.', 'That space is yours to come back to.'],
+  ['You showed up for yourself, even on a busy day.', 'Next time, a minute is still all it takes.'],
+  ['Your breath set the pace, not your to-do list.', 'Return to it whenever you need a reset.'],
+  ['You noticed each breath in and each breath out.', 'That attention is yours to keep using today.'],
+  ['Calm doesn’t need much time, just a minute like this one.', 'See you at your next pause.']
+];
+const VOICE_FILES = { 'Breathe in': 'breathe-in', 'Breathe out': 'breathe-out', 'Hold': 'hold', 'Relax and get comfortable': 'relax', 'Close your eyes': 'close', 'Focus on your breathing': 'focus', '4': 'n4', '3': 'n3', '2': 'n2', '1': 'n1', 'Paused': 'paused', 'Nicely done.': 'done' };
+
+// ---------- state ----------
+const vol0 = parseFloat(LS.get('sqBreathe.ambVol', '0.25'));
+const st = { screen: 'ready', voice: 'f', ambient: 'rain', vol: isFinite(vol0) ? Math.min(1, Math.max(0, vol0)) : 0.25, patId: 'calm', sess: null, coach: null, affIdx: -1 };
+let phase = null;
+const T = {};
+const later = (k, fn, ms) => { clearTimeout(T[k]); T[k] = setTimeout(fn, ms); };
+const stop = (k) => clearTimeout(T[k]);
+
+// ---------- haptics ----------
+// Android/Chrome: Vibration API. iPhone Safari has no Vibration API, so a hidden iOS switch control is toggled instead (iOS gives a light tick).
+const HP = { tap: 8, tick: 14, detent: 6, in: 40, hold: [14, 90, 14], out: 70, pause: 24, sheet: 16, coach: 10, done: [30, 100, 30, 100, 70] };
+const canVib = typeof navigator.vibrate === 'function';
+let iosSw = null;
+if (!canVib) {
+  iosSw = document.createElement('label');
+  iosSw.setAttribute('aria-hidden', 'true');
+  iosSw.style.cssText = 'position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+  const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1;
+  iosSw.appendChild(i); document.body.appendChild(iosSw);
+}
+function buzz(p) {
+  try {
+    if (canVib) { navigator.vibrate(p); return; }
+    if (iosSw) { const n = Array.isArray(p) ? Math.ceil(p.length / 2) : 1; for (let k = 0; k < n; k++) setTimeout(() => iosSw.click(), k * 120); }
+  } catch (e) {}
+}
+
+// ---------- audio ----------
+let ac = null;
+function ensureAC() {
+  try {
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  } catch (e) { return null; }
+}
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+const clips = { f: {}, m: {} };
+let voicesLoading = false;
+function loadVoices() {
+  if (voicesLoading || !ensureAC()) return; voicesLoading = true;
+  ['f', 'm'].forEach((v) => Object.keys(VOICE_FILES).forEach(async (k) => {
+    try {
+      const r = await fetch('voice/' + v + '/' + VOICE_FILES[k] + '.mp3'); if (!r.ok) return;
+      const ab = await r.arrayBuffer();
+      clips[v][k] = await new Promise((res, rej) => ac.decodeAudioData(ab, res, rej));
+    } catch (e) {}
+  }));
+}
+let clip = null, clipGain = null;
+function stopClip() {
+  if (!clip) return; const s = clip, g = clipGain; clip = null;
+  try { const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.15); s.stop(t + 0.17); } catch (e) { try { s.stop(); } catch (x) {} }
+}
+function say(text) {
+  if (st.voice === 'none' || !text || !ac) return;
+  const buf = clips[st.voice][text]; if (!buf) return;
+  stopClip();
+  const delay = /^Breathe (in|out)$/.test(text) ? 120 : 40;
+  const src = ac.createBufferSource(); src.buffer = buf;
+  const g = ac.createGain(); g.gain.value = 0.95; src.connect(g); g.connect(ac.destination);
+  src.start(ac.currentTime + delay / 1000); clip = src; clipGain = g;
+  later('duckOn', () => duck(true), delay);
+  later('duckOff', () => duck(false), delay + Math.min(buf.duration, 2.4) * 1000 + 150);
+  src.onended = () => { if (clip === src) clip = null; };
+}
+function clipMs(text) { const b = st.voice !== 'none' && clips[st.voice][text]; return b ? b.duration * 1000 : 0; }
+
+const ambBufs = {}, ambLoading = {};
+let amb = null;
+function ambBuffer(kind) {
+  if (ambBufs[kind]) return Promise.resolve(ambBufs[kind]);
+  if (ambLoading[kind]) return ambLoading[kind];
+  if (!ac) return Promise.resolve(null);
+  ambLoading[kind] = (async () => {
+    try {
+      const r = await fetch('audio/amb_' + kind + '.mp3'); if (!r.ok) return null;
+      const ab = await r.arrayBuffer();
+      const b = await new Promise((res, rej) => ac.decodeAudioData(ab, res, rej));
+      ambBufs[kind] = b; return b;
+    } catch (e) { return null; }
+  })();
+  return ambLoading[kind];
+}
+function preloadAmb() { ambBuffer(st.ambient).then(() => IDS.slice(1).forEach((k) => ambBuffer(k))); }
+function startAmbient(kind) {
+  stopAmbient(0.8);
+  if (!kind || kind === 'off' || !ensureAC()) return;
+  const master = ac.createGain(); master.gain.value = 0.0001; master.connect(ac.destination);
+  const a = { master, srcs: [], el: null }; amb = a;
+  ambBuffer(kind).then((buf) => {
+    if (amb !== a) return;
+    if (!buf) { // fallback: plain looping audio element
+      try { const el = new Audio('audio/amb_' + kind + '.mp3'); el.loop = true; el.volume = st.vol; a.el = el; const p = el.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+      return;
+    }
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    src.loopStart = 0.06; src.loopEnd = Math.max(0.2, buf.duration - 0.06);
+    src.connect(master); src.start(ac.currentTime, 0.06 + Math.random() * Math.max(0, buf.duration - 10));
+    a.srcs.push(src);
+    const t = ac.currentTime; master.gain.setValueAtTime(0.0001, t);
+    master.gain.exponentialRampToValueAtTime(Math.max(0.0001, st.vol), t + 2.5);
+  });
+}
+function stopAmbient(fade) {
+  const a = amb; if (!a) return; amb = null;
+  try {
+    if (a.el) { a.el.pause(); return; }
+    const t = ac.currentTime; a.master.gain.cancelScheduledValues(t); a.master.gain.setValueAtTime(Math.max(0.0001, a.master.gain.value), t);
+    a.master.gain.exponentialRampToValueAtTime(0.0001, t + fade);
+    setTimeout(() => { a.srcs.forEach((x) => { try { x.stop(); } catch (e) {} }); try { a.master.disconnect(); } catch (e) {} }, fade * 1000 + 100);
+  } catch (e) {}
+}
+function duck(on) {
+  try {
+    if (!amb) return; const v = st.vol * (on ? 0.45 : 1);
+    if (amb.el) { amb.el.volume = Math.min(1, v); return; }
+    amb.master.gain.setTargetAtTime(Math.max(0.0001, v), ac.currentTime, on ? 0.18 : 0.6);
+  } catch (e) {}
+}
+function hush() { stop('duckOn'); stopClip(); duck(false); }
+
+// ---------- screen wake lock (keeps the phone awake during a session) ----------
+let wl = null;
+async function wakeOn() { try { if (navigator.wakeLock) wl = await navigator.wakeLock.request('screen'); } catch (e) {} }
+function wakeOff() { try { if (wl) wl.release(); } catch (e) {} wl = null; }
+
+// ---------- theme ----------
+$('bgs').innerHTML = IDS.map((id) => '<div class="bg" data-id="' + id + '" style="background:' + TH[id].bg + '"></div>').join('');
+$('orb').innerHTML = IDS.map((id) => '<div class="ol" data-id="' + id + '" style="background:' + TH[id].orb + '"></div>').join('');
+$('dots').innerHTML = IDS.map((id, i) => '<span class="dot" style="left:calc(17px + ' + (i / 5) + ' * (100% - 40px))"></span>').join('');
+function applyTheme() {
+  const t = TH[st.ambient], r = app.style;
+  r.setProperty('--fg', t.fg); r.setProperty('--muted', t.muted); r.setProperty('--line', t.line); r.setProperty('--ring', t.ring);
+  r.setProperty('--glow', t.glow); r.setProperty('--btn', t.btn); r.setProperty('--btnFg', t.btnFg); r.setProperty('--label', t.label);
+  r.setProperty('--accent', t.accent); r.setProperty('--deep', t.deep);
+  document.querySelectorAll('.bg').forEach((e) => e.classList.toggle('on', e.dataset.id === st.ambient));
+  document.querySelectorAll('.ol').forEach((e) => e.classList.toggle('on', e.dataset.id === st.ambient));
+  $('ambName').textContent = t.name;
+  $('sndIcon').setAttribute('d', ICON[st.ambient]);
+  const i = IDS.indexOf(st.ambient);
+  const s = $('snd'); s.setAttribute('aria-valuenow', i); s.setAttribute('aria-valuetext', t.name);
+  if (!sndDrag) $('sndTh').style.left = 'calc(4px + ' + (i / 5) + ' * (100% - 40px))';
+  $('volRow').classList.toggle('dim', st.ambient === 'off');
+  let meta = document.querySelector('meta[name=theme-color]');
+  if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.appendChild(meta); }
+  meta.content = t.bg.match(/#[0-9A-F]{6}/gi)[1];
+}
+function setAmbient(id, quiet) {
+  if (id === st.ambient) { applyTheme(); return; }
+  st.ambient = id; applyTheme(); if (!quiet) buzz(HP.detent);
+  const s = st.sess;
+  if (st.screen === 'session' && s && !s.paused) { if (id === 'off') stopAmbient(0.8); else startAmbient(id); }
+}
+function setVol(v) {
+  v = Math.min(1, Math.max(0, v)); st.vol = v;
+  LS.set('sqBreathe.ambVol', String(Math.round(v * 100) / 100)); // remembered: first time 25%, then the person's own level
+  const p = Math.round(v * 100);
+  $('volFill').style.width = p + '%'; $('volTh').style.left = 'calc(' + v + ' * (100% - 20px))';
+  const el = $('vol'); el.setAttribute('aria-valuenow', p); el.setAttribute('aria-valuetext', p + ' percent');
+  try { if (amb && amb.el) amb.el.volume = v; else if (amb) amb.master.gain.setTargetAtTime(Math.max(0.0001, v), ac.currentTime, 0.12); } catch (e) {}
+}
+
+// ---------- circle, number and label ----------
+const orb = $('orb');
+let orbScale = 0.5;
+function setOrb(scale, ms) { orbScale = scale; orb.style.transition = 'transform ' + ms + 'ms cubic-bezier(.42,0,.58,1), box-shadow 1.2s ease'; orb.style.transform = 'scale(' + scale + ')'; }
+function freezeOrb() {
+  const m = getComputedStyle(orb).transform; let sc = orbScale;
+  if (m && m !== 'none') { const a = m.match(/matrix\(([^,]+)/); if (a) sc = parseFloat(a[1]); }
+  setOrb(sc, 0); return sc;
+}
+let numAct = 'A', numKey = '';
+function setNum(n) {
+  const key = n === '' || n == null ? '' : String(n); if (key === numKey) return; numKey = key;
+  const cur = $('num' + numAct);
+  if (key === '') { cur.classList.remove('on'); return; }
+  const nxt = numAct === 'A' ? 'B' : 'A'; const el = $('num' + nxt);
+  el.textContent = key; el.classList.add('on'); cur.classList.remove('on'); numAct = nxt;
+}
+let labAct = 'A', labTxt = null;
+function setLabel(t, fade) {
+  $('labels').classList.toggle('fade', !!fade);
+  if (t === labTxt) return; labTxt = t;
+  const cur = $('lab' + labAct), nxt = labAct === 'A' ? 'B' : 'A', el = $('lab' + nxt);
+  el.textContent = t; el.classList.toggle('big', t === 'Breathe in' || t === 'Breathe out');
+  el.classList.toggle('on', !!t); el.setAttribute('aria-hidden', 'false');
+  cur.classList.remove('on'); cur.setAttribute('aria-hidden', 'true'); labAct = nxt;
+}
+function flash() { $('ring').classList.add('flash'); later('flash', () => $('ring').classList.remove('flash'), 220); }
+
+// ---------- rendering ----------
+const fmt = (sec) => { const t = Math.max(0, Math.ceil(sec)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+const P = () => PATS[st.patId];
+function elapsed(s) { return s.base + (!s.paused && !s.lead && s.runStart ? (Date.now() - s.runStart) / 1000 : 0); }
+function renderInfo() {
+  const s = st.sess, p = P();
+  const on = !!(s && (!s.lead || st.coach != null));
+  $('timer').classList.toggle('show', on); $('info').classList.toggle('show', on);
+  $('exBtn').classList.toggle('live', !!(s && !s.lead));
+  $('legend').textContent = p.legend;
+  $('exBtn').setAttribute('aria-label', 'Breathing exercise: ' + p.name + ', ' + p.legend);
+  const c = Math.min(ROUNDS, (s ? s.cycles : 0) + 1);
+  $('cycFrac').textContent = c + '/' + ROUNDS; $('cycText').textContent = 'Breath ' + c + ' of ' + ROUNDS;
+  $('tLeft').textContent = fmt(s ? s.dur - elapsed(s) : ROUNDS * cycMs(p) / 1000);
+}
+const PAUSE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+function renderActions() {
+  const s = st.sess; let h = '';
+  if (st.screen === 'ready') h = '<button class="pill solid press" data-act="begin">Begin</button>';
+  else if (s && s.paused) h = '<button class="pill solid press" data-act="resume">Resume</button><button class="pill grow press" data-act="end">End</button>';
+  else if (s && s.lead) h = '<button class="pill press" data-act="end" style="padding:0 36px">End</button>';
+  else if (s) h = '<button class="pill press" data-act="pause">' + PAUSE_ICON + 'Pause</button>';
+  $('actions').innerHTML = h;
+}
+$('actions').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return; buzz(HP.tap);
+  const a = b.dataset.act;
+  if (a === 'begin') start(false); else if (a === 'pause') pause(true); else if (a === 'resume') resume(); else if (a === 'end') endSession();
+});
+
+// ---------- session engine ----------
+function start(quick) {
+  ensureAC(); loadVoices(); preloadAmb();
+  startAmbient(st.ambient); wakeOn();
+  const p = P();
+  st.sess = { lead: true, paused: false, quick: !!quick, cycles: 0, stepIdx: 0, base: 0, runStart: null, dur: ROUNDS * cycMs(p) / 1000 };
+  st.screen = 'session'; phase = null;
+  $('done').hidden = true;
+  setLabel(''); setNum(''); setOrb(0.5, 600);
+  renderInfo(); renderActions();
+  later('intro', runIntro, 40);
+}
+function runIntro() {
+  let seq = [
+    { label: '', ms: 1500 },
+    { label: 'Relax and get comfortable', ms: 3500 },
+    { label: 'Close your eyes', ms: 2500 },
+    { label: 'Focus on your breathing', ms: 3800, focus: true },
+    { count: 4, label: 'Focus on your breathing', ms: 1000, fade: true }, { count: 3, label: 'Focus on your breathing', ms: 1000, fade: true },
+    { count: 2, label: 'Focus on your breathing', ms: 1000, fade: true }, { count: 1, label: 'Focus on your breathing', ms: 1000, fade: true }
+  ];
+  // "Go again": already settled, so straight to the countdown.
+  if (st.sess && st.sess.quick) seq = [{ label: '', ms: 1000 }, { count: 4, label: '', ms: 1000 }, { count: 3, label: '', ms: 1000 }, { count: 2, label: '', ms: 1000 }, { count: 1, label: '', ms: 1000 }];
+  const run = (i) => {
+    const s = st.sess; if (!s || s.paused) return;
+    if (i >= seq.length) { beginRun(); return; }
+    const x = seq[i];
+    setNum(x.count || ''); setLabel(x.label, x.fade);
+    if (x.count) { buzz(HP.tick); say(String(x.count)); } else if (x.label && !x.fade) say(x.label);
+    let ms = x.ms;
+    if (x.focus) {
+      // Wait for the whole line, then 2 s of silence.
+      const c = clipMs('Focus on your breathing'); ms = c ? 40 + c + 2000 : 4000;
+      // New users only: a short tour of voice, background sound and exercise switching, then the countdown.
+      if (LS.get('sqBreathe.coachDone', '') !== '1') { later('lead', () => { const s2 = st.sess; if (!s2 || s2.paused) return; coachNext = () => run(i + 1); openCoach(0); }, ms); return; }
+    }
+    later('lead', () => run(i + 1), ms);
+  };
+  run(0);
+}
+function beginRun() {
+  const s = st.sess; if (!s) return;
+  s.lead = false; s.runStart = Date.now(); s.base = 0;
+  setLabel('', false); renderInfo(); renderActions();
+  step(s.stepIdx || 0);
+}
+function stepStartSec(s) { const p = P(); let ms = s.cycles * cycMs(p); for (let k = 0; k < s.stepIdx; k++) ms += p.steps[k].ms; return ms / 1000; }
+function step(idx) {
+  const s = st.sess; if (!s || s.paused) return;
+  const p = P(), x = p.steps[idx];
+  s.stepIdx = idx; s.base = stepStartSec(s); s.runStart = Date.now();
+  phase = { start: Date.now(), ms: x.ms };
+  setLabel(x.l, false); setOrb(x.to, x.ms); flash();
+  buzz(x.hold ? HP.hold : (x.to > 0.75 ? HP.in : HP.out));
+  say(x.l);
+  renderInfo();
+  later('step', () => {
+    const c = st.sess; if (!c || c.paused) return;
+    let next = idx + 1;
+    if (next >= p.steps.length) { next = 0; c.cycles++; if (c.cycles >= ROUNDS) { finish(); return; } }
+    step(next);
+  }, x.ms);
+}
+function pause(voice) {
+  const s = st.sess; if (!s || s.paused) return;
+  stop('step'); stop('lead'); hush(); stopAmbient(1.2);
+  if (voice) later('sayP', () => say('Paused'), 120);
+  if (!s.lead) { s.base = stepStartSec(s); s.runStart = null; }
+  s.paused = true; phase = null;
+  freezeOrb(); setNum(''); setLabel('Paused', false);
+  buzz(HP.pause);
+  renderInfo(); renderActions();
+}
+function resume() {
+  const s = st.sess; if (!s || !s.paused) return;
+  s.paused = false; startAmbient(st.ambient);
+  if (s.lead) { setLabel(''); later('intro', runIntro, 40); }
+  else later('resume', () => step(s.stepIdx), 30);
+  renderInfo(); renderActions();
+}
+let cautionResume = false;
+function switchExercise(id, confirmed) {
+  closeMenus();
+  const s = st.sess; if (!s || !PATS[id]) return;
+  if (id === st.patId) return;
+  // Box and 4-7-8 hold the breath: show the caution sheet once per exercise; the running exercise pauses quietly meanwhile.
+  if (!confirmed && CAUTION[id] && LS.get('sqBreathe.caution.' + id, '') !== '1') {
+    cautionResume = !s.paused && !s.lead;
+    if (cautionResume) { pause(false); stopClip(); }
+    openSheet(id); return;
+  }
+  const p = PATS[id]; st.patId = id;
+  toast('Switched to ' + p.name);
+  s.dur = ROUNDS * cycMs(p) / 1000;
+  if (s.lead) { renderInfo(); return; }
+  // Stop the running exercise and restart straight away with the new one (no intro).
+  stop('step'); stop('resume'); hush();
+  if (s.paused) startAmbient(st.ambient);
+  freezeOrb();
+  Object.assign(s, { base: 0, runStart: Date.now(), paused: false, cycles: 0, stepIdx: 0 });
+  phase = null; setNum('');
+  later('resume', () => step(0), 450);
+  renderInfo(); renderActions();
+}
+function clearSess() { hush(); stopAmbient(2); ['step', 'lead', 'intro', 'resume', 'sayP', 'cautionGo'].forEach(stop); phase = null; wakeOff(); closeMenus(); closeCoach(true); }
+function finish() {
+  clearSess(); st.sess = null; st.screen = 'complete';
+  let i = Math.floor(Math.random() * AFF.length); if (i === st.affIdx) i = (i + 1 + Math.floor(Math.random() * (AFF.length - 1))) % AFF.length; st.affIdx = i;
+  const words = AFF[i][0].split(' '), startD = 900, stepD = 130, hookD = startD + words.length * stepD + 700;
+  $('aff').innerHTML = words.map((w, k) => '<span style="animation-delay:' + (startD + k * stepD) + 'ms">' + w.replace(/[&<>]/g, '') + '</span>').join('');
+  const hook = $('hook'); hook.textContent = AFF[i][1]; hook.style.animationDelay = hookD + 'ms';
+  $('dbtns').style.animationDelay = (hookD + 1100) + 'ms';
+  $('doneBg').innerHTML = '<div class="bg on" style="background:' + TH[st.ambient].bg + '"></div>';
+  $('glowDot').style.background = TH[st.ambient].orb;
+  const d = $('done'); d.hidden = false; d.style.animation = 'none'; void d.offsetWidth; d.style.animation = '';
+  [$('aff'), hook, $('dbtns')].forEach((e) => { e.style.animationName = 'none'; void e.offsetWidth; e.style.animationName = ''; });
+  later('sayDone', () => say('Nicely done.'), 100);
+  buzz(HP.done);
+  renderActions();
+}
+function toReady() {
+  clearSess(); st.sess = null; st.screen = 'ready';
+  $('done').hidden = true;
+  setOrb(0.5, 800); setNum(''); setLabel('Ready when you are', false);
+  renderInfo(); renderActions();
+}
+function endSession() { const was = st.screen === 'session'; toReady(); if (was) toast('Session ended'); }
+
+// ---------- tick: per-breath seconds and time left ----------
+setInterval(() => {
+  const s = st.sess;
+  if (s && !s.lead && !s.paused && phase) setNum(Math.max(1, Math.ceil((phase.ms - (Date.now() - phase.start)) / 1000)));
+  if (s && !s.lead) $('tLeft').textContent = fmt(s.dur - elapsed(s));
+}, 100);
+
+// ---------- menus ----------
+function closeMenus() {
+  ['voiceMenu', 'exMenu'].forEach((m) => { $(m).hidden = true; });
+  $('menuScrim').hidden = true;
+  $('voiceBtn').setAttribute('aria-expanded', 'false'); $('exBtn').setAttribute('aria-expanded', 'false');
+}
+function openMenu(id, btn) {
+  const open = !$(id).hidden; closeMenus(); if (open) return;
+  $(id).hidden = false; $('menuScrim').hidden = false; btn.setAttribute('aria-expanded', 'true'); buzz(HP.tap);
+  const first = $(id).querySelector('[aria-checked=true]') || $(id).querySelector('.mi'); if (first) first.focus();
+}
+$('menuScrim').addEventListener('click', closeMenus);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenus(); if (!$('sheet').hidden) closeSheet(); } });
+$('voiceBtn').addEventListener('click', () => openMenu('voiceMenu', $('voiceBtn')));
+const VNAME = { f: 'Female', m: 'Male', none: 'No voice' };
+function renderVoice() {
+  document.querySelectorAll('[data-voice]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.voice === st.voice)));
+  $('spkWaves').setAttribute('d', st.voice === 'none' ? 'M16 9.5l5 5M21 9.5l-5 5' : 'M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11');
+  $('voiceBtn').setAttribute('aria-label', 'Voice guide: ' + VNAME[st.voice]);
+}
+$('voiceMenu').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-voice]'); if (!b) return;
+  const v = b.dataset.voice; closeMenus(); $('voiceBtn').focus();
+  if (v === st.voice) return;
+  stopClip(); st.voice = v; renderVoice(); buzz(HP.tap);
+  toast(v === 'none' ? 'Voice guide off' : 'Voice: ' + VNAME[v]);
+});
+$('exBtn').addEventListener('click', () => {
+  $('exItems').innerHTML = Object.keys(PATS).map((id) => { const p = PATS[id]; return '<button class="mi" role="menuitemradio" data-ex="' + id + '" aria-checked="' + (id === st.patId) + '" style="min-height:56px"><span style="flex:1"><b>' + p.name + '</b><small>' + p.legend + ' · ' + p.hint + '</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>'; }).join('');
+  openMenu('exMenu', $('exBtn'));
+});
+$('exItems').addEventListener('click', (e) => { const b = e.target.closest('[data-ex]'); if (b) { buzz(HP.tap); switchExercise(b.dataset.ex); } });
+$('back').addEventListener('click', () => { buzz(HP.tap); endSession(); });
+
+// ---------- caution sheet ----------
+let cautionId = null;
+function openSheet(id) {
+  cautionId = id; const c = CAUTION[id];
+  $('cTitle').textContent = c.title; $('cLinkText').textContent = c.link; $('cLink').href = c.url;
+  $('cLines').innerHTML = c.lines.map((t, i) => '<div class="cl"><i aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + CICON[i] + '"/></svg></i><span>' + t + '</span></div>').join('');
+  $('sheet').hidden = false; buzz(HP.sheet);
+  setTimeout(() => $('confirmBtn').focus(), 380);
+}
+function closeSheet() {
+  if ($('sheet').hidden) return;
+  $('sheet').hidden = true; cautionId = null;
+  if (cautionResume) { cautionResume = false; later('resume2', resume, 60); }
+}
+$('sheetScrim').addEventListener('click', closeSheet);
+$('sheetX').addEventListener('click', () => { buzz(HP.tap); closeSheet(); });
+$('confirmBtn').addEventListener('click', () => {
+  const id = cautionId; if (!id) return; buzz(HP.tap);
+  LS.set('sqBreathe.caution.' + id, '1'); // shown once per exercise
+  cautionResume = false; $('sheet').hidden = true; cautionId = null;
+  later('cautionGo', () => switchExercise(id, true), 120);
+});
+
+// ---------- first-time tour ----------
+let coachNext = null;
+function placeCoach() {
+  if (st.coach == null) return;
+  const c = COACH[st.coach], el = $(c.el), f = $('frame').getBoundingClientRect(), q = $('frame').offsetHeight ? f.height / $('frame').offsetHeight : 1, rr = el.getBoundingClientRect(), pad = c.pad;
+  const r = { left: (rr.left - f.left) / q, top: (rr.top - f.top) / q, width: rr.width / q, height: rr.height / q }; r.bottom = r.top + r.height; const a = { left: 0, top: 0, height: $('frame').offsetHeight, bottom: $('frame').offsetHeight };
+  const spot = $('spot');
+  spot.style.left = (r.left - a.left - pad) + 'px'; spot.style.top = (r.top - a.top - pad) + 'px';
+  spot.style.width = (r.width + pad * 2) + 'px'; spot.style.height = (r.height + pad * 2) + 'px';
+  spot.style.borderRadius = (c.r || 999) + 'px';
+  const tip = $('tip'), below = (r.top - a.top) < a.height / 2;
+  tip.style.top = below ? (r.bottom - a.top + pad + 14) + 'px' : 'auto';
+  tip.style.bottom = below ? 'auto' : (a.bottom - r.top + pad + 14) + 'px';
+}
+function openCoach(i) {
+  st.coach = i; const c = COACH[i];
+  $('coach').hidden = false; renderInfo();
+  $('tStep').textContent = (i + 1) + ' of ' + COACH.length; $('tTitle').textContent = c.title; $('tText').textContent = c.text;
+  $('tNext').textContent = i === COACH.length - 1 ? 'Got it' : 'Next';
+  const tip = $('tip'); tip.style.animation = 'none'; void tip.offsetWidth; tip.style.animation = '';
+  requestAnimationFrame(placeCoach); buzz(HP.coach);
+  setTimeout(() => $('tNext').focus(), 50);
+}
+function closeCoach(silent) {
+  if (st.coach == null) return;
+  st.coach = null; $('coach').hidden = true; renderInfo();
+  if (!silent) {
+    LS.set('sqBreathe.coachDone', '1'); // shown once per new user
+    const n = coachNext; coachNext = null; if (n) later('lead', n, 600);
+  } else coachNext = null;
+}
+$('tNext').addEventListener('click', () => { buzz(HP.tap); if (st.coach >= COACH.length - 1) closeCoach(false); else openCoach(st.coach + 1); });
+$('tSkip').addEventListener('click', () => { buzz(HP.tap); closeCoach(false); });
+addEventListener('resize', placeCoach);
+
+// ---------- completion ----------
+$('doneBtn').addEventListener('click', () => { buzz(HP.tap); toReady(); });
+$('againBtn').addEventListener('click', () => { buzz(HP.tap); start(true); });
+
+// ---------- sliders ----------
+function frac(e, el, pad, thumb) { const r = el.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left - pad - thumb / 2) / (r.width - 2 * pad - thumb))); }
+let volDrag = false;
+const volEl = $('vol');
+volEl.addEventListener('pointerdown', (e) => { try { volEl.setPointerCapture(e.pointerId); } catch (x) {} volDrag = true; setVol(frac(e, volEl, 0, 20)); });
+volEl.addEventListener('pointermove', (e) => { if (volDrag) setVol(frac(e, volEl, 0, 20)); });
+['pointerup', 'pointercancel'].forEach((t) => volEl.addEventListener(t, () => { volDrag = false; }));
+volEl.addEventListener('keydown', (e) => { const k = e.key; let v = st.vol; if (k === 'ArrowRight' || k === 'ArrowUp') v += 0.1; else if (k === 'ArrowLeft' || k === 'ArrowDown') v -= 0.1; else return; e.preventDefault(); setVol(v); });
+let sndDrag = false, sndIdx = 0;
+const sndEl = $('snd');
+function sndPreview(f) {
+  $('sndTh').style.left = 'calc(4px + ' + f + ' * (100% - 40px))';
+  const i = Math.round(f * 5);
+  if (i !== sndIdx) { sndIdx = i; buzz(HP.detent); $('ambName').textContent = TH[IDS[i]].name; $('sndIcon').setAttribute('d', ICON[IDS[i]]); }
+}
+sndEl.addEventListener('pointerdown', (e) => { try { sndEl.setPointerCapture(e.pointerId); } catch (x) {} sndDrag = true; sndIdx = IDS.indexOf(st.ambient); sndEl.classList.add('drag'); sndPreview(frac(e, sndEl, 4, 32)); });
+sndEl.addEventListener('pointermove', (e) => { if (sndDrag) sndPreview(frac(e, sndEl, 4, 32)); });
+['pointerup', 'pointercancel'].forEach((t) => sndEl.addEventListener(t, () => { if (!sndDrag) return; sndDrag = false; sndEl.classList.remove('drag'); setAmbient(IDS[sndIdx], true); applyTheme(); }));
+sndEl.addEventListener('keydown', (e) => {
+  const k = e.key; let i = IDS.indexOf(st.ambient);
+  if (k === 'ArrowRight' || k === 'ArrowUp') i = Math.min(5, i + 1); else if (k === 'ArrowLeft' || k === 'ArrowDown') i = Math.max(0, i - 1); else if (k === 'Home') i = 0; else if (k === 'End') i = 5; else return;
+  e.preventDefault(); setAmbient(IDS[i]);
+});
+
+// ---------- toast ----------
+function toast(t) {
+  const old = document.querySelector('.toast'); if (old) old.remove();
+  const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = t;
+  $('frame').appendChild(el); later('toast', () => el.remove(), 2200);
+}
+
+// ---------- leaving the app mid-session pauses it ----------
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (st.sess && !st.sess.paused && st.coach == null) pause(false); }
+  else if (st.screen === 'session' && st.sess) wakeOn();
+});
+
+// ---------- layout: the 390-wide prototype, scaled to the screen; spare or missing height goes around the circle ----------
+function layout() {
+  const W = innerWidth, H = innerHeight, fr = $('frame');
+  let k, L;
+  if (W <= 520) { k = W / 390; L = H / k; } else { k = Math.min(W / 390, H / 844); L = 844; }
+  fr.style.height = L + 'px'; fr.style.transform = 'translateX(-50%) scale(' + k + ')';
+  fr.style.top = (W <= 520 ? 0 : (H - L * k) / 2) + 'px';
+  const infoBottom = 152, ambTop = L - 238, M = ambTop - infoBottom;
+  let d = 280, gT = 48, gB = 50;
+  if (M >= 454) { const x = (M - 454) / 2; gT += x; gB += x; }
+  else {
+    let def = 454 - M; const g = Math.min(def, 58); gT -= g * 48 / 98; gB -= g * 50 / 98; def -= g;
+    d = Math.max(150, 280 - def);
+  }
+  const ot = infoBottom + gT, st2 = fr.style;
+  st2.setProperty('--d', d + 'px'); st2.setProperty('--ot', ot + 'px'); st2.setProperty('--lt', (ot + d + 20) + 'px'); st2.setProperty('--at', ambTop + 'px');
+  placeCoach();
+}
+addEventListener('resize', layout);
+try { if (window.visualViewport) visualViewport.addEventListener('resize', layout); } catch (e) {}
+
+// ---------- boot ----------
+layout(); applyTheme(); setVol(st.vol); renderVoice();
+setLabel('Ready when you are', false);
+renderInfo(); renderActions();
+}
+</script>
+</body>
+</html>
