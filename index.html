@@ -116,6 +116,7 @@ button:focus-visible,[role=slider]:focus-visible,a:focus-visible{outline:2px sol
 </section>
 
 <footer class="actions" id="actions"></footer>
+<div id="sndHint" hidden style="position:absolute;z-index:4;left:50%;bottom:87px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(42,42,42,.86);color:#fff;font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none">Tap anywhere for sound</div>
 <style>
 .frame.entering .orbwrap{animation:enter .8s ease-out both}
 .frame.entering .top,.frame.entering .info,.frame.entering .amb,.frame.entering .actions,.frame.entering .labels{animation:fade .8s ease-out both}
@@ -239,7 +240,7 @@ const LS = {
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
 // Open the page with #reset to see it as a brand-new user again.
-if (location.hash === '#reset') { ['sqBreathe.coachDone', 'sqBreathe.caution.box', 'sqBreathe.caution.r478', 'sqBreathe.ambVol'].forEach(LS.del); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+if (location.hash === '#reset') { ['sqBreathe.coachDone', 'sqBreathe.caution.box', 'sqBreathe.caution.r478', 'sqBreathe.ambVol', 'sqBreathe.lastEx', 'sqBreathe.lastRounds'].forEach(LS.del); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
 
 // ---------- data ----------
 const TH = {
@@ -492,11 +493,14 @@ const fmt = (sec) => { const t = Math.max(0, Math.ceil(sec)); return Math.floor(
 const P = () => PATS[st.patId];
 function elapsed(s) { return s.base + (!s.paused && !s.lead && s.runStart ? (Date.now() - s.runStart) / 1000 : 0); }
 function renderInfo() {
-  const s = st.sess, p = P();
-  const pre = st.screen === 'pick';
-  const on = pre || !!(s && (!s.lead || st.coach != null));
+  const s = st.sess, p = PATS[st.previewId || st.patId];
+  // Returning users: the exercise switcher (and rounds) stay on screen during the voice guide too.
+  // First-time users: they start on Calm (4 in · 6 out) and the switcher appears once the breathing begins.
+  const early = !!(s && s.lead && st.returning);
+  const pre = st.screen === 'pick' || early;
+  const on = st.screen === 'pick' || !!(s && (!s.lead || st.returning));
   $('timer').classList.toggle('show', on); $('info').classList.toggle('show', on);
-  $('exBtn').classList.toggle('live', pre || !!(s && !s.lead));
+  $('exBtn').classList.toggle('live', st.screen === 'pick' || !!(s && (!s.lead || st.returning)));
   const cb = $('cycBtn'); cb.classList.toggle('pick', pre); cb.disabled = !pre; $('cycChev').style.display = pre ? '' : 'none';
   cb.setAttribute('aria-label', pre ? 'Rounds: ' + st.rounds : '');
   $('tWord').textContent = pre ? 'total' : 'left';
@@ -504,12 +508,12 @@ function renderInfo() {
   $('exBtn').setAttribute('aria-label', 'Breathing exercise: ' + p.name + ', ' + p.legend);
   const c = Math.min(st.rounds, (s ? s.cycles : 0) + 1);
   $('cycFrac').textContent = pre ? st.rounds + ' rounds' : c + '/' + st.rounds; $('cycText').textContent = pre ? '' : 'Breath ' + c + ' of ' + st.rounds;
-  $('tLeft').textContent = fmt(s ? s.dur - elapsed(s) : st.rounds * cycMs(p) / 1000);
+  $('tLeft').textContent = fmt(s && !s.lead ? s.dur - elapsed(s) : st.rounds * cycMs(p) / 1000);
 }
 const PAUSE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
 function renderActions() {
   const s = st.sess; let h = '';
-  if (st.screen === 'pick') h = '<button class="pill solid press" data-act="begin">Start breathing</button>';
+  if (st.screen === 'pick') h = '<button class="pill solid press" data-act="begin">Start again</button>';
   else if (s && s.paused) h = '<button class="pill solid press" data-act="resume">Resume</button><button class="pill grow press" data-act="end">End</button>';
   else if (s && s.lead) h = '<button class="pill press" data-act="end" style="padding:0 36px">End</button>';
   else if (s) h = '<button class="pill press" data-act="pause">' + PAUSE_ICON + 'Pause</button>';
@@ -528,10 +532,14 @@ function start(quick) {
   const p = P();
   st.sess = { lead: true, paused: false, quick: !!quick, cycles: 0, stepIdx: 0, base: 0, runStart: null, dur: st.rounds * cycMs(p) / 1000 };
   st.screen = 'session'; phase = null;
+  st.returning = LS.get('sqBreathe.coachDone', '') === '1';
   $('done').hidden = true;
   setLabel(''); setNum(''); setOrb(0.5, 600);
   renderInfo(); renderActions();
-  later('intro', runIntro, 40);
+  // First-time users see the short tour before any voice guidance (they can't read it once their eyes are closed).
+  if (!st.returning && !quick) { later('intro', () => { coachNext = runIntro; openCoach(0); }, 900); }
+  else later('intro', runIntro, 40);
+  later('hint', soundHint, 1200);
 }
 function runIntro() {
   let seq = [
@@ -554,8 +562,6 @@ function runIntro() {
     if (x.focus) {
       // Wait for the whole line, then 2 s of silence.
       const c = clipMs('Focus on your breathing'); ms = c ? 40 + c + 2000 : 4000;
-      // New users only: a short tour of voice, background sound and exercise switching, then the countdown.
-      if (LS.get('sqBreathe.coachDone', '') !== '1') { later('lead', () => { const s2 = st.sess; if (!s2 || s2.paused) return; coachNext = () => run(i + 1); openCoach(0); }, ms); return; }
     }
     later('lead', () => run(i + 1), ms);
   };
@@ -608,15 +614,15 @@ function switchExercise(id, confirmed) {
   if (id === st.patId) return;
   // Box and 4-7-8 hold the breath: show the caution sheet once per exercise; the running exercise pauses quietly meanwhile.
   if (!confirmed && CAUTION[id] && LS.get('sqBreathe.caution.' + id, '') !== '1') {
-    cautionResume = !s.paused && !s.lead;
+    cautionResume = !s.paused;
     if (cautionResume) { pause(false); stopClip(); }
     openSheet(id); return;
   }
-  const p = PATS[id]; st.patId = id;
+  const p = PATS[id]; st.patId = id; LS.set('sqBreathe.lastEx', id);
   if (MAX_ROUNDS[id] && st.rounds > MAX_ROUNDS[id]) st.rounds = MAX_ROUNDS[id];
   toast('Switched to ' + p.name);
   s.dur = st.rounds * cycMs(p) / 1000;
-  if (s.lead) { renderInfo(); return; }
+  if (s.lead) { if (s.paused) { s.quick = true; resume(); } renderInfo(); return; }
   // Stop the running exercise and restart straight away with the new one (no intro).
   stop('step'); stop('resume'); hush();
   if (s.paused) startAmbient(st.ambient);
@@ -701,16 +707,16 @@ $('exItems').addEventListener('click', (e) => { const b = e.target.closest('[dat
 function pickExercise(id, confirmed) {
   closeMenus(); if (id === st.patId) return;
   if (!confirmed && CAUTION[id] && LS.get('sqBreathe.caution.' + id, '') !== '1') { cautionResume = false; openSheet(id); return; }
-  st.patId = id; if (MAX_ROUNDS[id] && st.rounds > MAX_ROUNDS[id]) st.rounds = MAX_ROUNDS[id];
+  st.patId = id; LS.set('sqBreathe.lastEx', id); if (MAX_ROUNDS[id] && st.rounds > MAX_ROUNDS[id]) st.rounds = MAX_ROUNDS[id];
   setLabel(PATS[id].name, false); renderInfo();
 }
 $('cycBtn').addEventListener('click', () => {
-  if (st.screen !== 'pick') return;
+  const s0 = st.sess; if (!(st.screen === 'pick' || (s0 && s0.lead && st.returning))) return;
   const max = MAX_ROUNDS[st.patId] || 8, p = P();
   $('rndItems').innerHTML = ROUND_OPTS.map((n) => '<button class="mi" role="menuitemradio" data-rnd="' + n + '" aria-checked="' + (n === st.rounds) + '"' + (n > max ? ' disabled style="opacity:.4"' : '') + '><span style="flex:1"><b>' + n + ' rounds</b><small>' + (n > max ? 'Up to 4 rounds for 4-7-8' : fmtDur(n * cycMs(p) / 1000) + ' of breathing') + '</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>').join('');
   openMenu('rndMenu', $('cycBtn'));
 });
-$('rndItems').addEventListener('click', (e) => { const b = e.target.closest('[data-rnd]'); if (!b || b.disabled) return; buzz(HP.detent); st.rounds = +b.dataset.rnd; closeMenus(); renderInfo(); });
+$('rndItems').addEventListener('click', (e) => { const b = e.target.closest('[data-rnd]'); if (!b || b.disabled) return; buzz(HP.detent); st.rounds = +b.dataset.rnd; LS.set('sqBreathe.lastRounds', String(st.rounds)); if (st.sess) st.sess.dur = st.rounds * cycMs(P()) / 1000; closeMenus(); renderInfo(); });
 
 // ---------- caution sheet ----------
 let cautionId = null;
@@ -718,13 +724,14 @@ function openSheet(id) {
   cautionId = id; const c = CAUTION[id];
   $('cTitle').textContent = c.title; $('cLinkText').textContent = c.link; $('cLink').href = c.url;
   $('cLines').innerHTML = c.lines.map((t, i) => '<div class="cl"><i aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + CICON[i] + '"/></svg></i><span>' + t + '</span></div>').join('');
+  st.previewId = id; renderInfo();
   $('sheet').hidden = false; buzz(HP.sheet);
   setTimeout(() => $('confirmBtn').focus(), 380);
 }
 function closeSheet() {
   if ($('sheet').hidden) return;
-  $('sheet').hidden = true; cautionId = null;
-  if (cautionResume) { cautionResume = false; later('resume2', resume, 60); }
+  $('sheet').hidden = true; cautionId = null; st.previewId = null; renderInfo();
+  if (cautionResume) { cautionResume = false; if (st.sess && st.sess.lead) st.sess.quick = true; later('resume2', resume, 60); }
   if (st.screen === 'pick') setTimeout(() => { const b = document.querySelector('.opt[aria-checked=true]'); if (b) b.focus(); }, 50);
 }
 $('sheetScrim').addEventListener('click', closeSheet);
@@ -732,7 +739,7 @@ $('sheetX').addEventListener('click', () => { buzz(HP.tap); closeSheet(); });
 $('confirmBtn').addEventListener('click', () => {
   const id = cautionId; if (!id) return; buzz(HP.tap);
   LS.set('sqBreathe.caution.' + id, '1'); // shown once per exercise
-  cautionResume = false; $('sheet').hidden = true; cautionId = null;
+  cautionResume = false; $('sheet').hidden = true; cautionId = null; st.previewId = null;
   if (st.screen === 'pick') { pickExercise(id, true); return; }
   later('cautionGo', () => switchExercise(id, true), 120);
 });
@@ -766,6 +773,7 @@ function closeCoach(silent) {
   if (!silent) {
     LS.set('sqBreathe.coachDone', '1'); // shown once per new user
     const n = coachNext; coachNext = null; if (n) later('lead', n, 600);
+    soundHint();
   } else coachNext = null;
 }
 $('tNext').addEventListener('click', () => { buzz(HP.tap); if (st.coach >= COACH.length - 1) closeCoach(false); else openCoach(st.coach + 1); });
@@ -841,6 +849,7 @@ renderInfo(); renderActions();
 // opened directly from a link, sound starts at the first touch anywhere on the screen.
 function unlockAudio() {
   if (!ensureAC()) return;
+  $('sndHint').hidden = true;
   const s = st.sess;
   if (st.screen === 'session' && s && !s.paused && st.ambient !== 'off' && !(amb && (amb.srcs.length || amb.el))) startAmbient(st.ambient);
 }
@@ -860,10 +869,21 @@ function openPre() {
   setLabel(P().name, false);
   renderInfo(); renderActions();
 }
+// Opened from a link with no tap on the page yet, browsers keep sound off; a small hint asks for one tap.
+function soundHint() {
+  const need = st.screen === 'session' && st.coach == null && (!ac || ac.state !== 'running');
+  $('sndHint').hidden = !need;
+}
+// Starts straight away: the tap on the SmartQ card is the trigger.
+if (LS.get('sqBreathe.coachDone', '') === '1') {
+  const lx = LS.get('sqBreathe.lastEx', 'calm'), lr = parseInt(LS.get('sqBreathe.lastRounds', '4'), 10);
+  if (PATS[lx]) st.patId = lx;
+  if (ROUND_OPTS.indexOf(lr) >= 0) st.rounds = Math.min(lr, MAX_ROUNDS[st.patId] || 8);
+}
 const fr0 = $('frame');
 fr0.classList.add('entering');
 setTimeout(() => fr0.classList.remove('entering'), 900);
-openPre();
+start(false);
 }
 </script>
 <script>
