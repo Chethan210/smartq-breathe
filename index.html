@@ -47,7 +47,7 @@ button:focus-visible,[role=slider]:focus-visible,a:focus-visible{outline:2px sol
 <div class="frame" id="frame">
 
 <header class="top">
-<button class="ib press" id="back" aria-label="End session"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
+<span aria-hidden="true"></span>
 <div class="timer" id="timer" aria-live="off"><b id="tLeft">0:40</b><span id="tWord">left</span></div>
 <button class="vbtn press" id="voiceBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Voice guide: Female">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10z"/><path id="spkWaves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
@@ -711,7 +711,6 @@ $('cycBtn').addEventListener('click', () => {
   openMenu('rndMenu', $('cycBtn'));
 });
 $('rndItems').addEventListener('click', (e) => { const b = e.target.closest('[data-rnd]'); if (!b || b.disabled) return; buzz(HP.detent); st.rounds = +b.dataset.rnd; closeMenus(); renderInfo(); });
-$('back').addEventListener('click', () => { buzz(HP.tap); endSession(); });
 
 // ---------- caution sheet ----------
 let cautionId = null;
