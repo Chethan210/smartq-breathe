@@ -328,7 +328,7 @@ function stopClip() {
   try { const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.15); s.stop(t + 0.17); } catch (e) { try { s.stop(); } catch (x) {} }
 }
 function say(text) {
-  if (st.voice === 'none' || !text || !ac) return;
+  if (st.voice === 'none' || !text || !ac || ac.state !== 'running') return;
   const buf = clips[st.voice][text]; if (!buf) return;
   stopClip();
   const delay = /^Breathe (in|out)$/.test(text) ? 120 : 40;
@@ -482,7 +482,7 @@ function renderInfo() {
 const PAUSE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
 function renderActions() {
   const s = st.sess; let h = '';
-  if (st.screen === 'ready') h = '<button class="pill solid press" data-act="begin">Begin</button>';
+  if (st.screen === 'ready') h = '<button class="pill solid press" data-act="begin">Start again</button>';
   else if (s && s.paused) h = '<button class="pill solid press" data-act="resume">Resume</button><button class="pill grow press" data-act="end">End</button>';
   else if (s && s.lead) h = '<button class="pill press" data-act="end" style="padding:0 36px">End</button>';
   else if (s) h = '<button class="pill press" data-act="pause">' + PAUSE_ICON + 'Pause</button>';
@@ -617,10 +617,18 @@ function finish() {
 function toReady() {
   clearSess(); st.sess = null; st.screen = 'ready';
   $('done').hidden = true;
-  setOrb(0.5, 800); setNum(''); setLabel('Ready when you are', false);
+  setOrb(0.5, 800); setNum(''); setLabel('', false);
   renderInfo(); renderActions();
 }
-function endSession() { const was = st.screen === 'session'; toReady(); if (was) toast('Session ended'); }
+// In the SmartQ app, leaving goes back to the Breathe card that opened the feature.
+// Opened on its own (no previous page), it shows a "Start again" state instead.
+function exitFeature(msg) {
+  clearSess(); st.sess = null;
+  let fromApp = false; try { fromApp = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
+  if (fromApp && history.length > 1) { try { history.back(); } catch (e) {} }
+  later('exitFallback', () => { if (!document.hidden) { toReady(); if (msg) toast(msg); } }, 350);
+}
+function endSession() { if (st.screen === 'session') exitFeature('Session ended'); else exitFeature(); }
 
 // ---------- tick: per-breath seconds and time left ----------
 setInterval(() => {
@@ -722,7 +730,7 @@ $('tSkip').addEventListener('click', () => { buzz(HP.tap); closeCoach(false); })
 addEventListener('resize', placeCoach);
 
 // ---------- completion ----------
-$('doneBtn').addEventListener('click', () => { buzz(HP.tap); toReady(); });
+$('doneBtn').addEventListener('click', () => { buzz(HP.tap); exitFeature(); });
 $('againBtn').addEventListener('click', () => { buzz(HP.tap); start(true); });
 
 // ---------- sliders ----------
@@ -785,8 +793,16 @@ try { if (window.visualViewport) visualViewport.addEventListener('resize', layou
 
 // ---------- boot ----------
 layout(); applyTheme(); setVol(st.vol); renderVoice();
-setLabel('Ready when you are', false);
 renderInfo(); renderActions();
+// Browsers only allow sound after a tap. Inside the app, the tap on the Breathe card counts;
+// opened directly from a link, sound starts at the first touch anywhere on the screen.
+function unlockAudio() {
+  if (!ensureAC()) return;
+  const s = st.sess;
+  if (st.screen === 'session' && s && !s.paused && !amb && st.ambient !== 'off') startAmbient(st.ambient);
+}
+['pointerdown', 'keydown', 'touchend'].forEach((t) => document.addEventListener(t, unlockAudio, { capture: true, passive: true }));
+start(false);
 }
 </script>
 </body>
