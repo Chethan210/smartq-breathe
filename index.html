@@ -48,7 +48,7 @@ button:focus-visible,[role=slider]:focus-visible,a:focus-visible{outline:2px sol
 
 <header class="top">
 <button class="ib press" id="back" aria-label="End session"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
-<div class="timer" id="timer" aria-live="off"><b id="tLeft">0:40</b><span>left</span></div>
+<div class="timer" id="timer" aria-live="off"><b id="tLeft">0:40</b><span id="tWord">left</span></div>
 <button class="vbtn press" id="voiceBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Voice guide: Female">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10z"/><path id="spkWaves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
 <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
@@ -57,7 +57,7 @@ button:focus-visible,[role=slider]:focus-visible,a:focus-visible{outline:2px sol
 
 <div class="info" id="info">
 <button class="exbtn press" id="exBtn" aria-haspopup="menu" aria-expanded="false"><span id="legend">4 in · 6 out</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-<span class="cyc"><span aria-hidden="true" id="cycFrac">1/4</span><span class="sr" id="cycText">Breath 1 of 4</span></span>
+<button class="cyc press" id="cycBtn" aria-haspopup="menu" aria-expanded="false"><span aria-hidden="true" id="cycFrac">1/4</span><span class="sr" id="cycText">Breath 1 of 4</span><svg class="chev" id="cycChev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
 </div>
 
 <style>
@@ -116,46 +116,16 @@ button:focus-visible,[role=slider]:focus-visible,a:focus-visible{outline:2px sol
 </section>
 
 <footer class="actions" id="actions"></footer>
-
 <style>
-.picker{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:22px 24px 30px;border-radius:28px 28px 0 0;background:rgba(255,255,255,.92);color:#2A2A2A;box-shadow:0 -10px 40px rgba(60,40,10,.10);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:flex;flex-direction:column;gap:12px;transform:translateY(105%);transition:transform .55s cubic-bezier(.2,.8,.2,1)}
-.picker:not(.open){visibility:hidden;transition:transform .55s cubic-bezier(.2,.8,.2,1),visibility 0s .55s}
-.picker.open{transform:none}
-.picker h2{margin:0 0 2px;font-size:21px;font-weight:800}
-.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 14px;border-radius:16px;border:1.5px solid #ECE6DA;background:#fff;text-align:left;transition:border-color .2s,background .2s}
-.opt[aria-checked=true]{border-color:var(--accent);background:#FFFBF1}
-.opt b{display:block;font-size:16px;font-weight:700}
-.opt small{display:block;margin-top:2px;font-size:13px;color:#6B6B6B}
-.radio{width:22px;height:22px;border-radius:50%;border:2px solid #CFC7B6;flex:none;margin-left:auto;display:flex;align-items:center;justify-content:center;transition:border-color .2s}
-.opt[aria-checked=true] .radio{border-color:var(--accent)}
-.opt[aria-checked=true] .radio::after{content:"";width:11px;height:11px;border-radius:50%;background:var(--accent)}
-.rrow{display:flex;align-items:baseline;justify-content:space-between;margin-top:4px}
-.rrow b{font-size:15px;font-weight:700}.rrow span{font-size:13px;color:#6B6B6B;font-variant-numeric:tabular-nums}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:#F1EDE4}
-.seg button{height:40px;border-radius:10px;font-size:16px;font-weight:600;color:#4A4538}
-.seg button[aria-checked=true]{background:#fff;color:#2A2A2A;box-shadow:0 2px 8px rgba(0,0,0,.08)}
-.seg button:disabled{opacity:.35;cursor:not-allowed}
-.rnote{margin:-4px 0 0;font-size:12px;color:#6B6B6B;min-height:16px}
-.go{height:56px;margin-top:4px;border-radius:999px;background:var(--btn);color:var(--btnFg);font-size:17px;font-weight:700}
-.frame.picking .orbwrap{transform:translateY(-104px) scale(.82)}
-.orbwrap{transition:transform .8s cubic-bezier(.2,.8,.2,1)}
-.frame.picking .amb,.frame.entering .amb,.frame.picking .info,.frame.picking .timer{opacity:0;pointer-events:none}
-.amb{transition:opacity .5s ease}
-.frame.entering .ring{animation:ringIn 2.4s cubic-bezier(.2,.7,.2,1) both}
-.frame.entering .orb{animation:orbIn 2.4s cubic-bezier(.2,.7,.2,1) both}
-@keyframes orbIn{0%{transform:scale(.12);opacity:0}45%{opacity:1}70%{transform:scale(.62)}100%{transform:scale(.5)}}
-@keyframes ringIn{0%{transform:scale(.8);opacity:0}100%{transform:scale(1);opacity:.45}}
-.frame.idle .orb{animation:idle 5s ease-in-out infinite}
-@keyframes idle{0%,100%{transform:scale(.5)}50%{transform:scale(.56)}}
+.frame.entering .orbwrap{animation:enter .8s ease-out both}
+.frame.entering .top,.frame.entering .info,.frame.entering .amb,.frame.entering .actions,.frame.entering .labels{animation:fade .8s ease-out both}
+.frame.entering .timer,.frame.entering .info{transition:none}
+@keyframes enter{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.info .cyc{pointer-events:none}
+.info .cyc.pick{cursor:pointer;pointer-events:auto;gap:4px;padding:0 10px 0 12px}
 </style>
-<section class="picker" id="picker" aria-labelledby="pTitle" inert>
-<h2 id="pTitle">Choose your breathing</h2>
-<div id="pOpts" role="radiogroup" aria-labelledby="pTitle" style="display:flex;flex-direction:column;gap:8px"></div>
-<div class="rrow"><b id="rLabel">Rounds</b><span id="pDur">40 sec</span></div>
-<div class="seg" id="pRounds" role="radiogroup" aria-labelledby="rLabel"></div>
-<p class="rnote" id="pNote"></p>
-<button class="go press" id="pGo">Start breathing</button>
-</section>
+
 
 <style>
 .scrimbtn{position:absolute;inset:0;z-index:7;background:transparent;cursor:default}
@@ -177,6 +147,7 @@ button:focus-visible,[role=slider]:focus-visible,a:focus-visible{outline:2px sol
 <button class="mi" role="menuitemradio" data-voice="m" aria-checked="false"><span style="flex:1"><b>Male</b><small>Deep and steady</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>
 <button class="mi" role="menuitemradio" data-voice="none" aria-checked="false"><span style="flex:1"><b>No voice</b><small>Follow the circle in silence</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>
 </div>
+<div class="menu" id="rndMenu" role="menu" aria-label="Rounds" hidden style="top:158px;left:50%;margin-left:-110px;width:220px;transform-origin:top center"><h2>Rounds</h2><div id="rndItems"></div></div>
 <div class="menu" id="exMenu" role="menu" aria-label="Breathing exercise" hidden style="top:120px;left:50%;margin-left:-136px;width:272px;transform-origin:top center"><h2>Breathing exercise</h2><div id="exItems"></div></div>
 
 <style>
@@ -522,19 +493,23 @@ const P = () => PATS[st.patId];
 function elapsed(s) { return s.base + (!s.paused && !s.lead && s.runStart ? (Date.now() - s.runStart) / 1000 : 0); }
 function renderInfo() {
   const s = st.sess, p = P();
-  const on = !!(s && (!s.lead || st.coach != null));
+  const pre = st.screen === 'pick';
+  const on = pre || !!(s && (!s.lead || st.coach != null));
   $('timer').classList.toggle('show', on); $('info').classList.toggle('show', on);
-  $('exBtn').classList.toggle('live', !!(s && !s.lead));
+  $('exBtn').classList.toggle('live', pre || !!(s && !s.lead));
+  const cb = $('cycBtn'); cb.classList.toggle('pick', pre); cb.disabled = !pre; $('cycChev').style.display = pre ? '' : 'none';
+  cb.setAttribute('aria-label', pre ? 'Rounds: ' + st.rounds : '');
+  $('tWord').textContent = pre ? 'total' : 'left';
   $('legend').textContent = p.legend;
   $('exBtn').setAttribute('aria-label', 'Breathing exercise: ' + p.name + ', ' + p.legend);
   const c = Math.min(st.rounds, (s ? s.cycles : 0) + 1);
-  $('cycFrac').textContent = c + '/' + st.rounds; $('cycText').textContent = 'Breath ' + c + ' of ' + st.rounds;
+  $('cycFrac').textContent = pre ? st.rounds + ' rounds' : c + '/' + st.rounds; $('cycText').textContent = pre ? '' : 'Breath ' + c + ' of ' + st.rounds;
   $('tLeft').textContent = fmt(s ? s.dur - elapsed(s) : st.rounds * cycMs(p) / 1000);
 }
 const PAUSE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
 function renderActions() {
   const s = st.sess; let h = '';
-  if (st.screen === 'pick') h = '';
+  if (st.screen === 'pick') h = '<button class="pill solid press" data-act="begin">Start breathing</button>';
   else if (s && s.paused) h = '<button class="pill solid press" data-act="resume">Resume</button><button class="pill grow press" data-act="end">End</button>';
   else if (s && s.lead) h = '<button class="pill press" data-act="end" style="padding:0 36px">End</button>';
   else if (s) h = '<button class="pill press" data-act="pause">' + PAUSE_ICON + 'Pause</button>';
@@ -543,7 +518,7 @@ function renderActions() {
 $('actions').addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return; buzz(HP.tap);
   const a = b.dataset.act;
-  if (a === 'begin') start(false); else if (a === 'pause') pause(true); else if (a === 'resume') resume(); else if (a === 'end') endSession();
+  if (a === 'begin') { if (amb) { stopAmbient(0.3); } start(false); } else if (a === 'pause') pause(true); else if (a === 'resume') resume(); else if (a === 'end') endSession();
 });
 
 // ---------- session engine ----------
@@ -670,8 +645,8 @@ function finish() {
 function toReady() {
   clearSess(); st.sess = null;
   $('done').hidden = true;
-  setNum(''); setLabel('', false); setOrb(0.5, 800);
-  openPicker();
+  setNum(''); setOrb(0.5, 800);
+  openPre();
 }
 // In the SmartQ app, leaving goes back to the Breathe card that opened the feature.
 // Opened on its own (no previous page), it shows a "Start again" state instead.
@@ -692,9 +667,9 @@ setInterval(() => {
 
 // ---------- menus ----------
 function closeMenus() {
-  ['voiceMenu', 'exMenu'].forEach((m) => { $(m).hidden = true; });
+  ['voiceMenu', 'exMenu', 'rndMenu'].forEach((m) => { $(m).hidden = true; });
   $('menuScrim').hidden = true;
-  $('voiceBtn').setAttribute('aria-expanded', 'false'); $('exBtn').setAttribute('aria-expanded', 'false');
+  $('voiceBtn').setAttribute('aria-expanded', 'false'); $('exBtn').setAttribute('aria-expanded', 'false'); $('cycBtn').setAttribute('aria-expanded', 'false');
 }
 function openMenu(id, btn) {
   const open = !$(id).hidden; closeMenus(); if (open) return;
@@ -721,7 +696,21 @@ $('exBtn').addEventListener('click', () => {
   $('exItems').innerHTML = Object.keys(PATS).map((id) => { const p = PATS[id]; return '<button class="mi" role="menuitemradio" data-ex="' + id + '" aria-checked="' + (id === st.patId) + '" style="min-height:56px"><span style="flex:1"><b>' + p.name + '</b><small>' + p.legend + ' · ' + p.hint + '</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>'; }).join('');
   openMenu('exMenu', $('exBtn'));
 });
-$('exItems').addEventListener('click', (e) => { const b = e.target.closest('[data-ex]'); if (b) { buzz(HP.tap); switchExercise(b.dataset.ex); } });
+$('exItems').addEventListener('click', (e) => { const b = e.target.closest('[data-ex]'); if (!b) return; buzz(HP.tap); if (st.screen === 'pick') pickExercise(b.dataset.ex); else switchExercise(b.dataset.ex); });
+// Before the session: choose the exercise from the same dropdown, and the rounds from the pill under it.
+function pickExercise(id, confirmed) {
+  closeMenus(); if (id === st.patId) return;
+  if (!confirmed && CAUTION[id] && LS.get('sqBreathe.caution.' + id, '') !== '1') { cautionResume = false; openSheet(id); return; }
+  st.patId = id; if (MAX_ROUNDS[id] && st.rounds > MAX_ROUNDS[id]) st.rounds = MAX_ROUNDS[id];
+  setLabel(PATS[id].name, false); renderInfo();
+}
+$('cycBtn').addEventListener('click', () => {
+  if (st.screen !== 'pick') return;
+  const max = MAX_ROUNDS[st.patId] || 8, p = P();
+  $('rndItems').innerHTML = ROUND_OPTS.map((n) => '<button class="mi" role="menuitemradio" data-rnd="' + n + '" aria-checked="' + (n === st.rounds) + '"' + (n > max ? ' disabled style="opacity:.4"' : '') + '><span style="flex:1"><b>' + n + ' rounds</b><small>' + (n > max ? 'Up to 4 rounds for 4-7-8' : fmtDur(n * cycMs(p) / 1000) + ' of breathing') + '</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>').join('');
+  openMenu('rndMenu', $('cycBtn'));
+});
+$('rndItems').addEventListener('click', (e) => { const b = e.target.closest('[data-rnd]'); if (!b || b.disabled) return; buzz(HP.detent); st.rounds = +b.dataset.rnd; closeMenus(); renderInfo(); });
 $('back').addEventListener('click', () => { buzz(HP.tap); endSession(); });
 
 // ---------- caution sheet ----------
@@ -745,7 +734,7 @@ $('confirmBtn').addEventListener('click', () => {
   const id = cautionId; if (!id) return; buzz(HP.tap);
   LS.set('sqBreathe.caution.' + id, '1'); // shown once per exercise
   cautionResume = false; $('sheet').hidden = true; cautionId = null;
-  if (st.screen === 'pick') { setPick(id, null); return; }
+  if (st.screen === 'pick') { pickExercise(id, true); return; }
   later('cautionGo', () => switchExercise(id, true), 120);
 });
 
@@ -865,51 +854,17 @@ function onAudioData() {
 }
 window.SQ_onAudio = onAudioData;
 addEventListener('load', onAudioData);
-// ---------- opening: a light bubble animation, then the picker, then the guide ----------
-const fmtDur = (sec) => { const m = Math.floor(sec / 60), r = Math.round(sec % 60); return m ? m + ' min' + (r ? ' ' + r + ' sec' : '') : r + ' sec'; };
-function renderPicker() {
-  const pk = st.pick, max = MAX_ROUNDS[pk.id] || 8;
-  $('pOpts').innerHTML = Object.keys(PATS).map((id) => { const p = PATS[id]; return '<button class="opt press" role="radio" data-pick="' + id + '" aria-checked="' + (id === pk.id) + '"><span><b>' + p.name + '</b><small>' + p.legend + ' · ' + p.hint + '</small></span><span class="radio" aria-hidden="true"></span></button>'; }).join('');
-  $('pRounds').innerHTML = ROUND_OPTS.map((n) => '<button role="radio" data-rounds="' + n + '" aria-checked="' + (n === pk.rounds) + '"' + (n > max ? ' disabled' : '') + '>' + n + '</button>').join('');
-  $('pNote').textContent = MAX_ROUNDS[pk.id] ? '4-7-8 is kept to 4 rounds while you get used to it' : '';
-  $('pDur').textContent = fmtDur(pk.rounds * cycMs(PATS[pk.id]) / 1000) + ' of breathing';
-}
-function setPick(id, rounds) {
-  const pk = st.pick;
-  if (id) pk.id = id;
-  if (rounds) pk.rounds = rounds;
-  if (MAX_ROUNDS[pk.id] && pk.rounds > MAX_ROUNDS[pk.id]) pk.rounds = MAX_ROUNDS[pk.id];
-  renderPicker();
-}
-function openPicker() {
+// ---------- opening: the circle screen, ready to start ----------
+function fmtDur(sec) { const m = Math.floor(sec / 60), r = Math.round(sec % 60); return m ? m + ' min' + (r ? ' ' + r + ' sec' : '') : r + ' sec'; }
+function openPre() {
   st.screen = 'pick';
-  const fr = $('frame'); fr.classList.add('picking', 'idle');
-  st.pick = { id: st.patId, rounds: st.rounds };
-  renderPicker(); renderInfo(); renderActions();
-  const pk = $('picker'); pk.inert = false; pk.classList.add('open');
+  setLabel(P().name, false);
+  renderInfo(); renderActions();
 }
-function closePicker() {
-  const pk = $('picker'); pk.classList.remove('open'); pk.inert = true;
-  $('frame').classList.remove('picking', 'idle');
-}
-$('pOpts').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-pick]'); if (!b) return; const id = b.dataset.pick; buzz(HP.tap);
-  if (id === st.pick.id) return;
-  // Box and 4-7-8 hold the breath: the caution sheet comes first (once per exercise).
-  if (CAUTION[id] && LS.get('sqBreathe.caution.' + id, '') !== '1') { cautionResume = false; openSheet(id); return; }
-  setPick(id, null);
-});
-$('pRounds').addEventListener('click', (e) => { const b = e.target.closest('[data-rounds]'); if (!b || b.disabled) return; buzz(HP.detent); setPick(null, +b.dataset.rounds); });
-$('pGo').addEventListener('click', () => {
-  buzz(HP.tap); ensureAC();
-  st.patId = st.pick.id; st.rounds = st.pick.rounds;
-  closePicker();
-  later('go', () => start(false), 700); // the bubble settles back, then the voice guide begins
-});
 const fr0 = $('frame');
 fr0.classList.add('entering');
-st.screen = 'pick'; renderInfo(); renderActions();
-setTimeout(() => { fr0.classList.remove('entering'); openPicker(); }, 2500);
+setTimeout(() => fr0.classList.remove('entering'), 900);
+openPre();
 }
 </script>
 <script>
