@@ -269,7 +269,8 @@ const CAUTION = {
 const CICON = ['M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', 'M12 8v5M12 16.5v.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'];
 const COACH = [
   { el: 'voiceBtn', title: 'Choose your guide', text: 'Switch between a female or male voice, or go silent.', pad: 6 },
-  { el: 'ambCard', title: 'Set the mood', text: 'Pick a background sound and adjust its volume.', pad: 10, r: 26 }
+  { el: 'ambCard', title: 'Set the mood', text: 'Pick a background sound and adjust its volume.', pad: 10, r: 26 },
+  { el: 'exBtn', title: 'Try another exercise', text: 'Tap here to switch between Calm, Box and 4-7-8 breathing.', pad: 6 }
 ];
 const AFF = [
   ['You gave yourself a quiet moment of calm.', 'That minute is always here, one tap away.'],
@@ -497,10 +498,10 @@ function renderInfo() {
   // Returning users: the exercise switcher (and rounds) stay on screen during the voice guide too.
   // First-time users: they start on Calm (4 in · 6 out) and the switcher appears once the breathing begins.
   const early = !!(s && s.lead && st.returning);
-  const pre = st.screen === 'pick' || early;
-  const on = st.screen === 'pick' || !!(s && (!s.lead || st.returning));
+  const pre = st.screen === 'ended' || early;
+  const on = st.screen === 'ended' || st.coach != null || !!(s && (!s.lead || st.returning));
   $('timer').classList.toggle('show', on); $('info').classList.toggle('show', on);
-  $('exBtn').classList.toggle('live', st.screen === 'pick' || !!(s && (!s.lead || st.returning)));
+  $('exBtn').classList.toggle('live', st.screen === 'ended' || !!(s && (!s.lead || st.returning)));
   const cb = $('cycBtn'); cb.classList.toggle('pick', pre); cb.disabled = !pre; $('cycChev').style.display = pre ? '' : 'none';
   cb.setAttribute('aria-label', pre ? 'Rounds: ' + st.rounds : '');
   $('tWord').textContent = pre ? 'total' : 'left';
@@ -513,7 +514,7 @@ function renderInfo() {
 const PAUSE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
 function renderActions() {
   const s = st.sess; let h = '';
-  if (st.screen === 'pick') h = '<button class="pill solid press" data-act="begin">Start again</button>';
+  if (st.screen === 'ended') h = '<button class="pill solid press" data-act="begin">Start again</button>';
   else if (s && s.paused) h = '<button class="pill solid press" data-act="resume">Resume</button><button class="pill grow press" data-act="end">End</button>';
   else if (s && s.lead) h = '<button class="pill press" data-act="end" style="padding:0 36px">End</button>';
   else if (s) h = '<button class="pill press" data-act="pause">' + PAUSE_ICON + 'Pause</button>';
@@ -522,7 +523,7 @@ function renderActions() {
 $('actions').addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return; buzz(HP.tap);
   const a = b.dataset.act;
-  if (a === 'begin') { if (amb) { stopAmbient(0.3); } start(false); } else if (a === 'pause') pause(true); else if (a === 'resume') resume(); else if (a === 'end') endSession();
+  if (a === 'begin') start(false); else if (a === 'pause') pause(true); else if (a === 'resume') resume(); else if (a === 'end') endSession();
 });
 
 // ---------- session engine ----------
@@ -615,7 +616,7 @@ function switchExercise(id, confirmed) {
   // Box and 4-7-8 hold the breath: show the caution sheet once per exercise; the running exercise pauses quietly meanwhile.
   if (!confirmed && CAUTION[id] && LS.get('sqBreathe.caution.' + id, '') !== '1') {
     cautionResume = !s.paused;
-    if (cautionResume) { pause(false); stopClip(); }
+    if (cautionResume) pause(false);
     openSheet(id); return;
   }
   const p = PATS[id]; st.patId = id; LS.set('sqBreathe.lastEx', id);
@@ -632,7 +633,7 @@ function switchExercise(id, confirmed) {
   later('resume', () => step(0), 450);
   renderInfo(); renderActions();
 }
-function clearSess() { hush(); stopAmbient(2); ['step', 'lead', 'intro', 'resume', 'sayP', 'cautionGo'].forEach(stop); phase = null; wakeOff(); closeMenus(); closeCoach(true); }
+function clearSess() { hush(); stopAmbient(2); ['step', 'lead', 'intro', 'resume', 'resume2', 'sayP', 'cautionGo', 'hint', 'sayDone'].forEach(stop); $('sndHint').hidden = true; phase = null; wakeOff(); closeMenus(); closeCoach(true); }
 function finish() {
   clearSess(); st.sess = null; st.screen = 'complete';
   let i = Math.floor(Math.random() * AFF.length); if (i === st.affIdx) i = (i + 1 + Math.floor(Math.random() * (AFF.length - 1))) % AFF.length; st.affIdx = i;
@@ -652,7 +653,7 @@ function toReady() {
   clearSess(); st.sess = null;
   $('done').hidden = true;
   setNum(''); setOrb(0.5, 800);
-  openPre();
+  showEnded();
 }
 // In the SmartQ app, leaving goes back to the Breathe card that opened the feature.
 // Opened on its own (no previous page), it shows a "Start again" state instead.
@@ -702,7 +703,7 @@ $('exBtn').addEventListener('click', () => {
   $('exItems').innerHTML = Object.keys(PATS).map((id) => { const p = PATS[id]; return '<button class="mi" role="menuitemradio" data-ex="' + id + '" aria-checked="' + (id === st.patId) + '" style="min-height:56px"><span style="flex:1"><b>' + p.name + '</b><small>' + p.legend + ' · ' + p.hint + '</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>'; }).join('');
   openMenu('exMenu', $('exBtn'));
 });
-$('exItems').addEventListener('click', (e) => { const b = e.target.closest('[data-ex]'); if (!b) return; buzz(HP.tap); if (st.screen === 'pick') pickExercise(b.dataset.ex); else switchExercise(b.dataset.ex); });
+$('exItems').addEventListener('click', (e) => { const b = e.target.closest('[data-ex]'); if (!b) return; buzz(HP.tap); if (st.screen === 'ended') pickExercise(b.dataset.ex); else switchExercise(b.dataset.ex); });
 // Before the session: choose the exercise from the same dropdown, and the rounds from the pill under it.
 function pickExercise(id, confirmed) {
   closeMenus(); if (id === st.patId) return;
@@ -711,7 +712,7 @@ function pickExercise(id, confirmed) {
   setLabel(PATS[id].name, false); renderInfo();
 }
 $('cycBtn').addEventListener('click', () => {
-  const s0 = st.sess; if (!(st.screen === 'pick' || (s0 && s0.lead && st.returning))) return;
+  const s0 = st.sess; if (!(st.screen === 'ended' || (s0 && s0.lead && st.returning))) return;
   const max = MAX_ROUNDS[st.patId] || 8, p = P();
   $('rndItems').innerHTML = ROUND_OPTS.map((n) => '<button class="mi" role="menuitemradio" data-rnd="' + n + '" aria-checked="' + (n === st.rounds) + '"' + (n > max ? ' disabled style="opacity:.4"' : '') + '><span style="flex:1"><b>' + n + ' rounds</b><small>' + (n > max ? 'Up to 4 rounds for 4-7-8' : fmtDur(n * cycMs(p) / 1000) + ' of breathing') + '</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>').join('');
   openMenu('rndMenu', $('cycBtn'));
@@ -732,7 +733,6 @@ function closeSheet() {
   if ($('sheet').hidden) return;
   $('sheet').hidden = true; cautionId = null; st.previewId = null; renderInfo();
   if (cautionResume) { cautionResume = false; if (st.sess && st.sess.lead) st.sess.quick = true; later('resume2', resume, 60); }
-  if (st.screen === 'pick') setTimeout(() => { const b = document.querySelector('.opt[aria-checked=true]'); if (b) b.focus(); }, 50);
 }
 $('sheetScrim').addEventListener('click', closeSheet);
 $('sheetX').addEventListener('click', () => { buzz(HP.tap); closeSheet(); });
@@ -740,7 +740,7 @@ $('confirmBtn').addEventListener('click', () => {
   const id = cautionId; if (!id) return; buzz(HP.tap);
   LS.set('sqBreathe.caution.' + id, '1'); // shown once per exercise
   cautionResume = false; $('sheet').hidden = true; cautionId = null; st.previewId = null;
-  if (st.screen === 'pick') { pickExercise(id, true); return; }
+  if (st.screen === 'ended') { pickExercise(id, true); return; }
   later('cautionGo', () => switchExercise(id, true), 120);
 });
 
@@ -862,10 +862,10 @@ function onAudioData() {
 }
 window.SQ_onAudio = onAudioData;
 addEventListener('load', onAudioData);
-// ---------- opening: the circle screen, ready to start ----------
+// ---------- after End with no app screen to return to: offer to start again ----------
 function fmtDur(sec) { const m = Math.floor(sec / 60), r = Math.round(sec % 60); return m ? m + ' min' + (r ? ' ' + r + ' sec' : '') : r + ' sec'; }
-function openPre() {
-  st.screen = 'pick';
+function showEnded() {
+  st.screen = 'ended';
   setLabel(P().name, false);
   renderInfo(); renderActions();
 }
@@ -874,7 +874,7 @@ function soundHint() {
   const need = st.screen === 'session' && st.coach == null && (!ac || ac.state !== 'running');
   $('sndHint').hidden = !need;
 }
-// Starts straight away: the tap on the SmartQ card is the trigger.
+// ---------- boot: starts straight away (the tap on the SmartQ card is the trigger) ----------
 if (LS.get('sqBreathe.coachDone', '') === '1') {
   const lx = LS.get('sqBreathe.lastEx', 'calm'), lr = parseInt(LS.get('sqBreathe.lastRounds', '4'), 10);
   if (PATS[lx]) st.patId = lx;
